@@ -40,7 +40,7 @@ export function RecentComments({
             const category = post
               ? categories.find((cat) => cat.id === post.category_id)
               : undefined;
-            const categorySlug = lowerURL(category?.name || "");
+            const categorySlug = lowerURL(category?.name || "uncategorized");
             const href = post
               ? `/articles/${categorySlug}/${post.slug}`
               : undefined;

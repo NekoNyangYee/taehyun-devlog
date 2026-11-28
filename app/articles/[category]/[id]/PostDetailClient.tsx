@@ -1,14 +1,15 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState, useMemo, useCallback, useOptimistic, useTransition } from "react";
-import { PostMetrics, PostState } from "@components/types/post";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useIsClient } from "@components/lib/hooks/useIsClient";
+import type { Category } from "@components/types/category";
+import { PostState } from "@components/types/post";
 import { useParams, useRouter } from "next/navigation";
 import { formatDate } from "@components/lib/util/dayjs";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
   CalendarRangeIcon,
   CheckIcon,
   CopyIcon,
@@ -23,7 +24,6 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import PageLoading from "@components/components/loading/PageLoading";
 import { Button } from "@components/components/ui/button";
 import { useSessionStore } from "@components/store/sessionStore";
 import { cn } from "@components/lib/utils";
@@ -32,13 +32,13 @@ import Image from "next/image";
 import noCommentsImage from "../../../../public/no-comments.webp";
 import { useUIStore } from "@components/store/postLoadingStore";
 import { lowerURL } from "@components/lib/util/lowerURL";
-import NotFound from "@components/app/not-found";
 import { GotoTop } from "@components/components/GoToTop";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchPostsQueryFn,
   postsQueryKey,
   fetchPostByIdQueryFn,
+  decodeRouteParam,
   postDetailQueryKey,
 } from "@components/queries/postQueries";
 import {
@@ -50,18 +50,10 @@ import {
   fetchCommentsQueryFn,
 } from "@components/queries/commentQueries";
 import { useToggleLike } from "@components/queries/postMutations";
-import {
-  useAddComment,
-  useDeleteComment,
-  useUpdateComment,
-} from "@components/queries/commentMutations";
-import {
-  profileQueryKey,
-  fetchProfileQueryFn,
-} from "@components/queries/profileQueries";
+import { useCommentMutations } from "@components/queries/commentMutations";
+import { useMyProfile } from "@components/queries/profileQueries";
 import MobileTOC from "@components/components/MobileTOC";
 import { useLoginModalStore } from "@components/store/loginModalStore";
-import { useCommentStore } from "@components/store/commentStore";
 import { motion } from "framer-motion";
 import { CategoryLabel } from "@components/components/CategoryLabel";
 import { useAppAlertDialog } from "@components/components/AppAlertDialogProvider";
@@ -249,6 +241,8 @@ function extractHeadings(htmlContent: string) {
  */
 function RenderedContent({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
+  // Keep React from replacing the enhanced DOM when only the surrounding article re-renders.
+  const markup = useMemo(() => ({ __html: html }), [html]);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -398,34 +392,29 @@ function RenderedContent({ html }: { html: string }) {
   return (
     <div
       ref={ref}
+      dangerouslySetInnerHTML={markup}
       className="leading-relaxed post-content"
       onClick={handleClick}
     />
   );
 }
 
-export default function PostDetailClient() {
+export default function PostDetailClient({ initialPost, initialCategories }: { initialPost: PostState; initialCategories: Category[] }) {
+  const mounted = useIsClient();
   const { session } = useSessionStore();
   const router = useRouter();
   const params = useParams();
   const { id, category: urlCategory } = params;
 
-  const [post, setPost] = useState<PostState | null>(null);
-  const [optimisticPost, setOptimisticPost] = useOptimistic(
-    post,
-    (current: PostState | null, metrics: PostMetrics) =>
-      current?.id === metrics.id ? { ...current, ...metrics } : current,
-  );
-  const [isLikePending, startLikeTransition] = useTransition();
-  const likeRequestRef = useRef(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [ownComments, setOwnComments] = useState<Record<number, boolean>>({});
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingContent, setEditingContent] = useState("");
+  const cancelEditingComment = () => setEditingCommentId(null);
   const [comment, setComment] = useState<string>("");
-  const [isAdmin] = useState<boolean>(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [replyContent, setReplyContent] = useState<string>("");
   const [isStatus, setIsStatus] = useState<boolean>(true);
   const [isReplyStatus, setIsReplyStatus] = useState<boolean>(true);
-  const [isNotFound, setIsNotFound] = useState<boolean>(false);
   const [activeHeadingId, setActiveHeadingId] = useState<string>("");
   const [shareUrl, setShareUrl] = useState("");
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -436,15 +425,6 @@ export default function PostDetailClient() {
   const userId = session?.user?.id;
   const openLogin = useLoginModalStore((s) => s.open);
   const { showAlert, showConfirm } = useAppAlertDialog();
-  const {
-    editingCommentId,
-    editingContent,
-    editingStatus,
-    startEditingComment,
-    setEditingContent,
-    setEditingStatus,
-    cancelEditingComment,
-  } = useCommentStore();
 
   // ✅ TanStack Query로 데이터 가져오기
   const { data: posts = [] } = useQuery({
@@ -455,6 +435,7 @@ export default function PostDetailClient() {
   const { data: categories = [] } = useQuery({
     queryKey: categoriesQueryKey,
     queryFn: fetchCategoriesQueryFn,
+    initialData: initialCategories,
   });
 
   const resolvedPostSlug = Array.isArray(id) ? id[0] : id;
@@ -465,58 +446,32 @@ export default function PostDetailClient() {
     queryKey: postDetailQueryKey(resolvedPostSlug ?? ""),
     queryFn: () => fetchPostByIdQueryFn(resolvedPostSlug ?? ""),
     enabled: hasValidPostSlug,
+    initialData: initialPost,
   });
 
-  const currentPostId = postDetailQuery.data?.id;
-  const currentPostIds =
-    typeof currentPostId === "number" ? [currentPostId] : undefined;
-
-  const { data: comments = [] } = useQuery({
-    queryKey: commentsQueryKey(currentPostIds, true),
-    queryFn: () =>
-      fetchCommentsQueryFn(currentPostIds ?? [], { includePrivate: true }),
-    enabled: !!currentPostIds,
+  const post = postDetailQuery.data;
+  const publicComments = useQuery({
+    queryKey: commentsQueryKey(post.id),
+    queryFn: () => fetchCommentsQueryFn(post.id),
   });
-
-  // ✅ 게시물 작성자 프로필 가져오기
-  const { data: authorProfiles = [] } = useQuery({
-    queryKey: profileQueryKey(post?.author_id),
-    queryFn: () => fetchProfileQueryFn(post?.author_id),
-    enabled: !!post?.author_id,
+  const memberComments = useQuery({
+    queryKey: commentsQueryKey(post.id, userId),
+    queryFn: () => fetchCommentsQueryFn(post.id, userId),
+    enabled: !!userId,
   });
-
-  const authorProfile = authorProfiles[0];
-
-  // ✅ Mutation hooks
+  const comments = memberComments.data ?? publicComments.data ?? [];
+  const myProfile = useMyProfile(userId);
   const toggleLikeMutation = useToggleLike();
-  const addCommentMutation = useAddComment(currentPostIds);
-  const deleteCommentMutation = useDeleteComment(currentPostIds);
-  const updateCommentMutation = useUpdateComment(currentPostIds);
-
-  const isHydratingPost = postDetailQuery.isLoading && !postDetailQuery.data;
-
-  // query state → 로컬 상태 동기화 (setPost/setIsNotFound는 외부 비동기 상태 반영용으로
-  // 룰의 의도와 충돌하므로 disable. TanStack Query setQueryData 기반 리팩토링은 별도 작업).
-  useEffect(() => {
-    if (!postDetailQuery.error) return;
-    console.error("게시물 상세 로드 실패:", postDetailQuery.error);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsNotFound(true);
-    setLoading(false);
-    setPostLoading(false);
-  }, [postDetailQuery.error, setPostLoading]);
-
-  useEffect(() => {
-    if (!postDetailQuery.data) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPost(postDetailQuery.data);
-  }, [postDetailQuery.data]);
-
+  const { add: addCommentMutation, update: updateCommentMutation, remove: deleteCommentMutation } =
+    useCommentMutations(post.id, userId);
+  const commentError = addCommentMutation.error || updateCommentMutation.error || deleteCommentMutation.error;
+  const isLikePending = toggleLikeMutation.isPending;
+  const isHeartClicked = toggleLikeMutation.data?.liked;
   // ✅ URL 카테고리와 실제 게시물 카테고리 검증 (불일치 시 올바른 URL로 replace)
   // 주의: 게시물 전환 중 race condition 방지 위해 post.slug === resolvedPostSlug 일 때만 검증
   useEffect(() => {
     if (!post || categories.length === 0 || !urlCategory) return;
-    if (post.slug !== resolvedPostSlug) return; // 이전 게시물 데이터로 잘못 검증되는 것 방지
+    if (post.slug !== decodeRouteParam(resolvedPostSlug ?? "")) return; // 이전 게시물 데이터로 잘못 검증되는 것 방지
 
     const postCategory = categories.find(
       (cat) => cat.id === post.category_id,
@@ -546,17 +501,15 @@ export default function PostDetailClient() {
     }
   }, [post, categories, urlCategory, router, resolvedPostSlug]);
 
-  useEffect(() => {
-    setPostLoading(isHydratingPost);
-  }, [isHydratingPost, setPostLoading]);
+  useEffect(() => { setPostLoading(false); }, [setPostLoading]);
 
   // 본문 내용이 바뀔 때만 목차 재계산 (좋아요로 인한 불필요한 재계산 방지)
   const postContents = post?.contents;
   const { headings, updatedContent } = useMemo(() => {
-    if (!postContents) return { headings: [], updatedContent: "" };
+    if (!mounted || !postContents) return { headings: [], updatedContent: postContents || "" };
     const result = extractHeadings(postContents);
     return { headings: result.headings, updatedContent: result.updatedHtml };
-  }, [postContents]);
+  }, [mounted, postContents]);
 
   // 스크롤 위치 기반 현재 활성 헤딩 추적 (뷰포트 중앙 기준)
   useEffect(() => {
@@ -581,11 +534,6 @@ export default function PostDetailClient() {
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, [headings]);
-
-  // 좋아요 상태 (파생)
-  const isHeartClicked =
-    !!session?.user?.id &&
-    (optimisticPost?.liked_by_user?.includes(session.user.id) ?? false);
 
   /** 클릭 시 해당 제목으로 스크롤 이동 + URL 변경 */
   const scrollToHeading = (id: string, updateUrl = true) => {
@@ -623,14 +571,6 @@ export default function PostDetailClient() {
 
   const category = categories.find((cat) => cat.id === post?.category_id);
 
-  if (isNotFound) {
-    return <NotFound />;
-  }
-
-  if (!post) {
-    return <PageLoading />;
-  }
-
   // 목차를 구조적으로 정리 (h2 → h3 그룹핑)
   const headingGroups: HeadingGroup[] = [];
   let currentH2: Heading | null = null;
@@ -647,7 +587,7 @@ export default function PostDetailClient() {
     }
   });
 
-  const postCategory = (categoryId: string | number) => {
+  const postCategory = (categoryId: number | null) => {
     const category = categories.find((cat) => cat.id === categoryId);
     return category?.name || "카테고리 없음";
   };
@@ -677,40 +617,9 @@ export default function PostDetailClient() {
       return;
     }
 
-    if (!userId || !post || isLikePending || likeRequestRef.current) return;
-
-    const likedByUser = post.liked_by_user ?? [];
-    const wasLiked = likedByUser.includes(userId);
-    likeRequestRef.current = true;
-
-    startLikeTransition(async () => {
-      setOptimisticPost({
-        id: post.id,
-        like_count: Math.max(0, (post.like_count ?? 0) + (wasLiked ? -1 : 1)),
-        liked_by_user: wasLiked
-          ? likedByUser.filter((id) => id !== userId)
-          : [...likedByUser, userId],
-      });
-
-      try {
-        const metrics = await toggleLikeMutation.mutateAsync({
-          postId: post.id,
-          likedByUser: userId,
-        });
-        startTransition(() => {
-          setPost((current) =>
-            current?.id === metrics.id ? { ...current, ...metrics } : current,
-          );
-        });
-      } catch (error) {
-        console.error("🚨 좋아요 처리 중 오류 발생:", error);
-        void showAlert({
-          title: "좋아요를 저장하지 못했습니다",
-          description: "잠시 후 다시 시도해주세요.",
-        });
-      } finally {
-        likeRequestRef.current = false;
-      }
+    if (!userId || isLikePending) return;
+    toggleLikeMutation.mutate({ postId: post.id, userId, like: !isHeartClicked }, {
+      onError: error => { void showAlert({ title: "좋아요", description: error.message }); },
     });
   };
 
@@ -726,24 +635,20 @@ export default function PostDetailClient() {
 
     if (!comment || !session?.user || !post?.id) return;
 
-    const author_name: string =
-      session?.user?.user_metadata?.full_name || "익명";
-
-    await addCommentMutation.mutateAsync({
-      author_id: session?.user.id,
-      author_name,
-      profile_image: session?.user.user_metadata.avatar_url ?? "",
+    addCommentMutation.mutate({
+      userId: session.user.id,
       post_id: post?.id,
       parent_id: null,
       content: comment,
       status: !isStatus,
-    });
-
-    setComment("");
+    }, { onSuccess: row => {
+      setOwnComments(previous => ({ ...previous, [row.id]: !isStatus }));
+      setComment("");
+    } });
   };
 
   const deleteHandleComment = async (commentId: string | number) => {
-    if (!commentId) return;
+    if (!commentId || !userId) return;
     if (await showConfirm({
       title: "댓글을 삭제할까요?",
       description: "삭제한 댓글은 복구할 수 없습니다.",
@@ -751,17 +656,14 @@ export default function PostDetailClient() {
       variant: "destructive",
       type: "warning",
     })) {
-      await deleteCommentMutation.mutateAsync(commentId);
+      deleteCommentMutation.mutate({ id: Number(commentId), userId });
     }
   };
 
   const handleStartEditComment = (targetComment: (typeof comments)[number]) => {
     setReplyingTo(null);
-    startEditingComment(
-      Number(targetComment.id),
-      targetComment.content,
-      targetComment.status,
-    );
+    setEditingCommentId(targetComment.id);
+    setEditingContent(targetComment.content);
   };
 
   const handleShare = async () => {
@@ -804,22 +706,11 @@ export default function PostDetailClient() {
       return;
     }
 
-    await updateCommentMutation.mutateAsync({
-      id: commentId,
-      content: editingContent,
-      status: editingStatus,
-      updated_at: new Date().toISOString(),
+    if (userId) updateCommentMutation.mutate({ id: commentId, userId, content: editingContent }, {
+      onSuccess: cancelEditingComment,
     });
-    cancelEditingComment();
   };
 
-  const canViewComment = (comment: (typeof comments)[number]) => {
-    return (
-      !comment.status || // 공개 댓글이거나
-      comment.author_id === session?.user?.id || // 내가 쓴 댓글이거나
-      post?.author_id === session?.user?.id // 게시글 작성자일 경우
-    );
-  };
   const totalCommentCount = comments.length;
 
   const handleSubmitSubCommment = async (parentId: number) => {
@@ -834,8 +725,6 @@ export default function PostDetailClient() {
 
     if (!replyContent || !session?.user || !post?.id) return;
 
-    const author_name: string =
-      session?.user?.user_metadata?.full_name || "익명";
     const mentionTarget = comments.find(
       (item) => Number(item.id) === replyingTo,
     );
@@ -849,18 +738,17 @@ export default function PostDetailClient() {
     }
     const submittedContent = `@[${mentionTarget.author_name.replaceAll("]", "")}] ${replyContent}`;
 
-    await addCommentMutation.mutateAsync({
-      author_id: session?.user.id,
-      author_name,
-      profile_image: session?.user.user_metadata.avatar_url ?? "",
+    addCommentMutation.mutate({
+      userId: session.user.id,
       parent_id: parentId,
       post_id: post?.id,
       content: submittedContent,
       status: !isReplyStatus,
-    });
-
-    setReplyContent("");
-    setReplyingTo(null);
+    }, { onSuccess: row => {
+      setOwnComments(previous => ({ ...previous, [row.id]: !isReplyStatus }));
+      setReplyContent("");
+      setReplyingTo(null);
+    } });
   };
 
   const replyTarget = comments.find(
@@ -901,8 +789,8 @@ export default function PostDetailClient() {
     onChange: (value: string) => void;
     onCancel: () => void;
     onSubmit: () => void;
-    onTogglePrivate: () => void;
-    isPrivate: boolean;
+    onTogglePrivate?: () => void;
+    isPrivate?: boolean;
     mode: "edit" | "reply";
     mention?: string;
     isPending?: boolean;
@@ -949,14 +837,14 @@ export default function PostDetailClient() {
         </span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1">
-        <Button
+        {onTogglePrivate && <Button
           variant="ghost"
           onClick={onTogglePrivate}
           className="h-9 rounded-lg px-3 text-xs text-gray-600 hover:bg-black/[0.05] dark:text-gray-300 dark:hover:bg-white/10"
         >
           {isPrivate ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
           {isPrivate ? "비공개" : "공개"}
-        </Button>
+        </Button>}
         <Button
           variant="ghost"
           onClick={onCancel}
@@ -983,8 +871,7 @@ export default function PostDetailClient() {
       onChange: setEditingContent,
       onCancel: cancelEditingComment,
       onSubmit: () => handleUpdateComment(commentId),
-      onTogglePrivate: () => setEditingStatus(!editingStatus),
-      isPrivate: editingStatus,
+
       mode: "edit",
       isPending: updateCommentMutation.isPending,
     });
@@ -1001,16 +888,9 @@ export default function PostDetailClient() {
       onTogglePrivate: () => setIsReplyStatus((prev) => !prev),
       isPrivate: !isReplyStatus,
       mode: "reply",
+      isPending: addCommentMutation.isPending,
       mention: replyTarget?.author_name,
     });
-
-  if (loading || isHydratingPost) {
-    return <PageLoading />;
-  }
-
-  if (isNotFound) {
-    return <NotFound />;
-  }
 
   return (
     <motion.div
@@ -1102,7 +982,7 @@ export default function PostDetailClient() {
           <Link
             href={`/articles/${encodeURIComponent(
               lowerURL(
-                previousCategory?.name || lowerURL(category?.name || ""),
+                previousCategory?.name || "uncategorized",
               ),
             )}/${previousPage.slug}`}
             className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-2xl bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-1"
@@ -1138,7 +1018,7 @@ export default function PostDetailClient() {
           <Link
             href={`/articles/${encodeURIComponent(
               lowerURL(
-                nextCategory?.name || lowerURL(category?.name || ""),
+                nextCategory?.name || "uncategorized",
               ),
             )}/${nextPage.slug}`}
             className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-2xl bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-2"
@@ -1194,7 +1074,7 @@ export default function PostDetailClient() {
               isHeartClicked ? "fill-like stroke-like" : "currentColor",
             )}
           />
-          <span aria-live="polite">{optimisticPost?.like_count ?? 0}</span>
+          <span aria-live="polite">{post.like_count ?? 0}</span>
         </Button>
         <Button
           onClick={handleShare}
@@ -1210,7 +1090,7 @@ export default function PostDetailClient() {
           <div className="flex items-center gap-4">
             <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-full">
               <Image
-                src={authorProfile?.profile_image || "/default.png"}
+                src={post.author_profile_image || "/default.png"}
                 alt="작성자 프로필"
                 width={80}
                 height={80}
@@ -1222,13 +1102,14 @@ export default function PostDetailClient() {
                 작성자
               </span>
               <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                {authorProfile?.nickname || "(알 수 없음)"}
+                {post.author_name || "(알 수 없음)"}
               </p>
             </div>
           </div>
         </div>
       </Link>
       <section className="mt-16">
+        {(commentError || memberComments.error || publicComments.error) && <p role="status">{(commentError || memberComments.error || publicComments.error)?.message}</p>}
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold tracking-[-0.02em] text-gray-950 dark:text-white">
             댓글 {totalCommentCount}
@@ -1239,7 +1120,7 @@ export default function PostDetailClient() {
           {session ? (
             <div className="flex items-center gap-3">
               <Image
-                src={session.user.user_metadata?.avatar_url || "/default.png"}
+                src={myProfile.data?.profile_image || session.user.user_metadata?.avatar_url || "/default.png"}
                 alt="댓글 작성자 프로필"
                 width={48}
                 height={48}
@@ -1247,7 +1128,7 @@ export default function PostDetailClient() {
               />
               <div className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-1">
                 <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-gray-100">
-                  {session.user.user_metadata?.full_name ||
+                  {myProfile.data?.nickname || session.user.user_metadata?.full_name ||
                     session.user.user_metadata?.name ||
                     "사용자"}
                 </span>
@@ -1262,6 +1143,7 @@ export default function PostDetailClient() {
                   </button>
                   <Button
                     className="h-10 rounded-lg bg-action px-3 text-xs font-semibold text-action-foreground transition-colors hover:bg-action-hover sm:px-4 sm:text-sm"
+                    disabled={addCommentMutation.isPending}
                     onClick={handleSubmitReply}
                   >
                     댓글 남기기
@@ -1304,14 +1186,13 @@ export default function PostDetailClient() {
       </section>
       {comments.length > 0 ? (
         comments
-          .filter((comment) => !comment?.parent_id)
+          .filter(comment => !comments.some(parent => parent.id === comment.parent_id))
           .map((comment) => (
             <div
               key={comment.id}
               className={cn(
                 "mt-6 flex flex-col overflow-hidden rounded-2xl bg-gray-50 dark:bg-white/[0.04]",
                 session &&
-                  canViewComment(comment) &&
                   editingCommentId !== comment.id &&
                   "cursor-pointer",
               )}
@@ -1320,7 +1201,6 @@ export default function PostDetailClient() {
 
                 if (
                   !session ||
-                  !canViewComment(comment) ||
                   editingCommentId === comment.id ||
                   target.closest("button, a, textarea, input")
                 ) {
@@ -1330,14 +1210,13 @@ export default function PostDetailClient() {
                 setReplyingTo(Number(comment.id));
               }}
             >
-              {canViewComment(comment) && (
-                <div className="flex items-start justify-between gap-4 px-5 pt-5 md:px-8 md:pt-6">
+              <div className="flex items-start justify-between gap-4 px-5 pt-5 md:px-8 md:pt-6">
                   <div className="flex items-center gap-4">
                     <div className="object-cover w-10 h-10 rounded-button overflow-hidden">
                       <Image
                         src={
                           comment.profile_image
-                            ? decodeURIComponent(comment.profile_image)
+                            ? comment.profile_image
                             : "/default.png"
                         }
                         alt="profile"
@@ -1349,33 +1228,29 @@ export default function PostDetailClient() {
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-1">
                         <span
-                          className={`flex items-center gap-2 font-semibold ${
-                            comment.author_id === post?.author_id
-                              ? "font-normal text-[12px] bg-black dark:bg-white dark:text-black rounded-full text-white px-2 py-1"
-                              : ""
-                          }`}
+                          className="flex items-center gap-2 font-semibold"
                         >
                           {comment.author_name}
                         </span>
-                        {comment.status && <LockIcon size={16} />}
+                        {(comment.status ?? ownComments[comment.id]) && <LockIcon size={16} />}
                       </div>
                       <span className="text-[14px] text-metricsText">
                         {formatDate(comment.created_at)}
                       </span>
                     </div>
                   </div>
-                  {session?.user.id === comment.author_id &&
+                  {userId && (comment.can_edit || comment.can_delete || comment.id in ownComments) &&
                     editingCommentId !== comment.id && (
                       <div className="flex shrink-0 items-start gap-2">
-                        <Button
+                        {(comment.can_edit ?? (comment.id in ownComments)) && <Button
                           variant="ghost"
                           className="p-0 h-auto text-metricsText hover:bg-transparent hover:text-gray-900 dark:hover:text-gray-100"
                           onClick={() => handleStartEditComment(comment)}
                         >
                           <PencilIcon size={14} />
                           수정
-                        </Button>
-                        <Button
+                        </Button>}
+                        {(comment.can_delete ?? (comment.id in ownComments)) && <Button
                           variant="ghost"
                           className="p-0 h-auto text-metricsText hover:bg-transparent hover:text-red-600 dark:hover:text-red-400"
                           onClick={() =>
@@ -1384,28 +1259,17 @@ export default function PostDetailClient() {
                         >
                           <Trash2Icon size={14} />
                           삭제
-                        </Button>
+                        </Button>}
                       </div>
-                    )}
+                      )}
                 </div>
-              )}
 
               <div
-                className={cn(
-                  "flex min-w-0 flex-col px-5 pb-5 md:px-8 md:pb-6",
-                  canViewComment(comment) &&
-                    "pl-[76px] md:pl-[88px]",
-                )}
+                className="flex min-w-0 flex-col px-5 pb-5 pl-[76px] md:px-8 md:pb-6 md:pl-[88px]"
               >
                 {editingCommentId === comment.id ? (
                   renderEditComposer(Number(comment.id))
-                ) : canViewComment(comment) ? (
-                  renderCommentContent(comment.content)
-                ) : (
-                  <div className="flex items-center gap-2 italic">
-                    비공개 댓글입니다
-                  </div>
-                )}
+                ) : renderCommentContent(comment.content)}
               </div>
               <div className="mx-4 mb-4 flex flex-col gap-3 sm:mx-5 md:ml-20 md:mr-6 md:mb-6">
                 {replyingTo === comment.id && (
@@ -1421,7 +1285,6 @@ export default function PostDetailClient() {
                       className={cn(
                         "relative",
                         session &&
-                          canViewComment(reply) &&
                           editingCommentId !== reply.id &&
                           "cursor-pointer",
                       )}
@@ -1431,7 +1294,6 @@ export default function PostDetailClient() {
 
                         if (
                           !session ||
-                          !canViewComment(reply) ||
                           editingCommentId === reply.id ||
                           target.closest("button, a, textarea, input")
                         ) {
@@ -1451,14 +1313,13 @@ export default function PostDetailClient() {
                         aria-hidden="true"
                         className="absolute -left-7 top-5 hidden text-gray-400 md:block dark:text-gray-500"
                       />
-                      {canViewComment(reply) && (
-                        <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start justify-between gap-4">
                           <div className="flex items-center gap-4">
                             <div className="object-cover w-10 h-10 rounded-button overflow-hidden">
                               <Image
                                 src={
                                   reply.profile_image
-                                    ? decodeURIComponent(reply.profile_image)
+                                    ? reply.profile_image
                                     : "/default.png"
                                 }
                                 alt="profile"
@@ -1470,67 +1331,46 @@ export default function PostDetailClient() {
                             <div className="flex flex-col gap-1">
                               <div className="flex items-center gap-1">
                                 <span
-                                  className={`flex items-center gap-2 font-semibold ${
-                                    reply.author_id === post?.author_id
-                                      ? "font-normal text-[12px] bg-black dark:bg-white dark:text-black rounded-full text-white px-2 py-1"
-                                      : ""
-                                  }`}
+                                  className="flex items-center gap-2 font-semibold"
                                 >
                                   {reply.author_name}
                                 </span>
-                                {isAdmin && (
-                                  <BadgeCheck
-                                    size={22}
-                                    className="fill-[#0075ff] text-white rounded-full"
-                                  />
-                                )}
-                                {reply.status && <LockIcon size={16} />}
+                                {(reply.status ?? ownComments[reply.id]) && <LockIcon size={16} />}
                               </div>
                               <span className="text-[14px] text-metricsText">
                                 {formatDate(reply.created_at)}
                               </span>
                             </div>
                           </div>
-                          {session?.user?.id === reply.author_id &&
+                          {userId && (reply.can_edit || reply.can_delete || reply.id in ownComments) &&
                             editingCommentId !== reply.id && (
                               <div className="flex shrink-0 items-start gap-2">
-                                <Button
+                                {(reply.can_edit ?? (reply.id in ownComments)) && <Button
                                   variant="ghost"
                                   className="p-0 h-auto text-metricsText hover:bg-transparent hover:text-gray-900 dark:hover:text-gray-100"
                                   onClick={() => handleStartEditComment(reply)}
                                 >
                                   <PencilIcon size={14} />
                                   수정
-                                </Button>
-                                <Button
+                                </Button>}
+                                {(reply.can_delete ?? (reply.id in ownComments)) && <Button
                                   variant="ghost"
                                   className="p-0 h-auto text-metricsText hover:bg-transparent hover:text-red-600 dark:hover:text-red-400"
                                   onClick={() => deleteHandleComment(reply.id)}
                                 >
                                   <Trash2Icon size={14} />
                                   삭제
-                                </Button>
+                                </Button>}
                               </div>
-                            )}
+                              )}
                         </div>
-                      )}
 
                       <div
-                        className={cn(
-                          "flex min-w-0 flex-col",
-                          canViewComment(reply) && "ml-0 sm:ml-14",
-                        )}
+                        className="ml-0 flex min-w-0 flex-col sm:ml-14"
                       >
                         {editingCommentId === reply.id ? (
                           renderEditComposer(Number(reply.id))
-                        ) : canViewComment(reply) ? (
-                          renderCommentContent(reply.content)
-                        ) : (
-                          <div className="flex items-center gap-2 italic">
-                            <CornerDownRight size={18} />
-                            비공개 댓글입니다
-                          </div>
-                        )}
+                        ) : renderCommentContent(reply.content)}
                       </div>
                       </div>
                       {replyingTo === reply.id && (

@@ -1,5 +1,24 @@
 # 프론트엔드 아키텍처 리팩토링 완료 보고서
 
+## 블로그 API 연결
+
+브라우저는 같은 출처의 `/api/v1/user/*`를 호출합니다. Next.js의 Vercel 함수가 FastAPI로 전달하고, 서버 렌더링과 사이트맵은 같은 upstream을 직접 읽습니다. Supabase 환경 변수는 OAuth와 세션 갱신에 사용합니다.
+
+| 환경 | 서버 환경 변수 `BLOG_API_PROXY_ORIGIN` |
+| --- | --- |
+| 로컬 개발 → Pi Docker (기본) | `https://thkim.tail969319.ts.net:8443` |
+| 로컬 개발 → 개발용 FastAPI | `http://127.0.0.1:8000` 또는 개발 백엔드의 실제 origin |
+| Vercel Preview | 프리뷰용 FastAPI origin을 명시 |
+| Vercel Production | `https://thkim.tail969319.ts.net:8443` |
+
+`npm run dev`는 `.env.development`에서 Pi 주소를 읽습니다. 이 PC에서만 백엔드를 바꾸려면 `.env.development.local`에 `BLOG_API_PROXY_ORIGIN=http://127.0.0.1:8000`처럼 사용할 주소를 지정하세요. Pi의 `127.0.0.1:18081`은 Pi 내부에서 컨테이너로 연결되는 포트입니다.
+
+댓글·답글, 좋아요, 북마크의 쓰기 요청은 브라우저의 origin을 Pi까지 전달합니다. 운영 프론트에는 `https://thkim.localplayer.dev`를 사용합니다. HTTP 로컬 예외가 포함된 백엔드 이미지를 배포하면 `npm run dev`에서 `http://localhost:3000`으로 Pi에 쓸 수 있습니다. `/etc/th-blog/pi.env`의 기존 `ALLOWED_ORIGINS` 목록에 사용할 origin을 끝 슬래시 없이 쉼표로 추가하고 백엔드 컨테이너를 재생성하세요.
+
+로컬에서 HTTPS를 쓰려면 `npm run dev:https`로 실행하고 Pi의 같은 목록에 `https://localhost:3000`을 추가하세요.
+
+Google·카카오 로그인 후 개발 서버는 접속한 프로토콜에 따라 `http://localhost:3000/` 또는 `https://localhost:3000/`으로 돌아옵니다. 프리뷰·운영 빌드는 `https://thkim.localplayer.dev/`으로 돌아옵니다. Supabase의 Redirect URLs에 사용하는 주소들을 등록하세요.
+
 ## 📊 리팩토링 개요
 
 제시하신 프론트엔드 아키텍처 원칙에 따라 `app` 폴더 내부를 전면 리팩토링했습니다.

@@ -122,7 +122,7 @@ export function FeaturedCarousel({
               (item) => item.id === post.category_id,
             );
             const categoryName = category?.name || "미분류";
-            const categorySlug = lowerURL(category?.name || "");
+            const categorySlug = lowerURL(category?.name || "uncategorized");
             const postHref = `/articles/${categorySlug}/${post.slug}`;
             const commentCount = comments.filter(
               (comment) => comment.post_id === post.id,

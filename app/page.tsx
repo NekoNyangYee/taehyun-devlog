@@ -1,5 +1,4 @@
 import HomeContent from "./(home)/_components/HomeContent";
-import LoadingWrapper from "./LoadingWrapper";
 
 /**
  * 홈 페이지 (Server Component)
@@ -9,9 +8,7 @@ import LoadingWrapper from "./LoadingWrapper";
 export default function Home() {
   return (
     <div className="flex flex-col w-full">
-      <LoadingWrapper>
-        <HomeContent />
-      </LoadingWrapper>
+      <HomeContent />
     </div>
   );
 }

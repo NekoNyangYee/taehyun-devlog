@@ -73,7 +73,7 @@ export default async function PostPage({ searchParams }: ArticlePageProps) {
     fetchCategoriesQueryFn(),
   ]);
   const initialComments = initialPosts.length
-    ? await fetchCommentCountsQueryFn(initialPosts.map((post) => post.id))
+    ? await fetchCommentCountsQueryFn()
     : [];
   const requestedCategoryIds = Array.isArray(resolvedSearchParams.category)
     ? resolvedSearchParams.category

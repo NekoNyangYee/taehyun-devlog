@@ -1,55 +1,31 @@
 "use client";
 
-import { PropsWithChildren, useState } from "react";
+import { PropsWithChildren, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { supabase } from "@components/lib/supabaseClient";
+import { useSessionStore } from "@components/store/sessionStore";
+import { BlogApiError } from "@components/lib/blogApi";
+
+function SessionQueries({ children }: PropsWithChildren) {
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: { queries: {
+      staleTime: 300_000,
+      refetchOnWindowFocus: false,
+      retry: (count, error) => count < 1 && !(error instanceof BlogApiError && error.status < 500),
+    } },
+  }));
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 export function ReactQueryProvider({ children }: PropsWithChildren) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 1000 * 60 * 5, // 5분
-            gcTime: 1000 * 60 * 60, // 1시간 (새로고침 후에도 유지)
-            refetchOnWindowFocus: false,
-            retry: 1,
-          },
-        },
-      })
-  );
-
-  const [persister] = useState(() => {
-    if (typeof window === "undefined") return null;
-    return createSyncStoragePersister({
-      storage: window.localStorage,
-      throttleTime: 1000,
+  const userId = useSessionStore(state => state.session?.user.id);
+  useEffect(() => {
+    localStorage.removeItem("REACT_QUERY_OFFLINE_CACHE");
+    localStorage.removeItem("session-storage");
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      useSessionStore.getState().addSession(session);
     });
-  });
-
-  if (!persister) {
-    return (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-  }
-
-  return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
-        persister,
-        maxAge: 1000 * 60 * 60 * 24, // 24시간
-        buster: "v2-no-comment-cache",
-        dehydrateOptions: {
-          shouldDehydrateQuery: (query) =>
-            query.state.status === "success" &&
-            query.queryKey[0] !== "posts" &&
-            query.queryKey[0] !== "comments",
-        },
-      }}
-    >
-      {children}
-    </PersistQueryClientProvider>
-  );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return <SessionQueries key={userId ?? "public"}>{children}</SessionQueries>;
 }

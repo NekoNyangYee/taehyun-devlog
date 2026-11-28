@@ -18,7 +18,7 @@ interface PostGridCardProps {
   post: PostStateWithoutContents;
   categoryName: string;
   categorySlug: string;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | null;
   commentCount: number;
   isBookmarked: boolean;
   showBookmark: boolean;

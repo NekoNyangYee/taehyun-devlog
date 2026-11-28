@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@components/lib/supabaseClient";
+import { PRODUCTION_SITE_URL } from "@components/lib/siteUrl";
 import { useAppAlertDialog } from "@components/components/AppAlertDialogProvider";
 
 /**
@@ -14,17 +15,12 @@ export function useLogin() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { showAlert } = useAppAlertDialog();
 
-  const getRedirectURL = () => {
-    if (typeof window === "undefined") {
-      return process.env.NEXT_PUBLIC_REDIRECT_URL || "http://localhost:3000/";
-    }
-    return `${window.location.origin}/`;
-  };
-
   const handleSocialLogin = async (provider: "google" | "kakao") => {
     setIsLoading(true);
     try {
-      const redirectTo = getRedirectURL();
+      const redirectTo = process.env.NODE_ENV === "development"
+        ? `${window.location.protocol}//localhost:3000/`
+        : `${PRODUCTION_SITE_URL}/`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo },

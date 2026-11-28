@@ -87,7 +87,7 @@ export function PostSection({
                 );
                 const thumbnailUrl = category?.thumbnail;
                 const categoryName = category?.name || "미분류";
-                const categorySlug = lowerURL(category?.name || "");
+                const categorySlug = lowerURL(category?.name || "uncategorized");
                 const commentCount = comments.filter(
                   (comment) => comment.post_id === post.id,
                 ).length;

@@ -28,7 +28,7 @@ export default function PostsContent({
 }: PostsContentProps) {
   const isClient = useIsClient();
 
-  const { posts, categories, comments, bookmarks, userId, session } =
+  const { posts, categories, comments, bookmarks, userId } =
     usePostsData(initialPosts, initialCategories, initialComments);
 
   const {
@@ -77,7 +77,7 @@ export default function PostsContent({
                 );
                 const thumbnailUrl = category?.thumbnail;
                 const categoryName = category?.name || "미분류";
-                const categorySlug = lowerURL(category?.name || "");
+                const categorySlug = lowerURL(category?.name || "uncategorized");
                 const isBookmarked = bookmarks.includes(post.id);
                 const commentCount = comments.filter(
                   (comment) => comment.post_id === post.id,
@@ -91,7 +91,7 @@ export default function PostsContent({
                     thumbnailUrl={thumbnailUrl}
                     commentCount={commentCount}
                     isBookmarked={isBookmarked}
-                    showBookmark={isClient && !!session}
+                    showBookmark={isClient}
                     onBookmarkToggle={(event) =>
                       toggleBookmark(post.id, isBookmarked, event)
                     }

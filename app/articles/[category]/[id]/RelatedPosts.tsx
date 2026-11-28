@@ -17,8 +17,7 @@ export function RelatedPosts({ post, posts, category }: RelatedPostsProps) {
   const relatedPosts = posts.filter(
     (item) =>
       item.id !== post.id &&
-      item.category_id === post.category_id &&
-      item.visibility === "public",
+      item.category_id === post.category_id,
   );
 
   if (!category || relatedPosts.length === 0) return null;

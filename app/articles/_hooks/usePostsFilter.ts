@@ -2,7 +2,6 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import dayjs from "@components/lib/util/dayjs";
 import { PostStateWithoutContents } from "@components/types/post";
 import { Category } from "@components/types/category";
 
@@ -70,14 +69,10 @@ export function usePostsFilter(
   const filteredAndSortedPosts = useMemo(() => {
     const selectedIds = new Set(selectedCategoryIds.map(Number));
     const filtered = selectedIds.size
-      ? posts.filter((post) => selectedIds.has(post.category_id))
+      ? posts.filter((post) => post.category_id !== null && selectedIds.has(post.category_id))
       : posts;
 
-    return [...filtered].sort(
-      (a, b) =>
-        dayjs(b.created_at).toDate().getTime() -
-        dayjs(a.created_at).toDate().getTime(),
-    );
+    return filtered;
   }, [posts, selectedCategoryIds]);
 
   return {

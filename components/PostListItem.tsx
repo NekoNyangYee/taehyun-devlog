@@ -16,7 +16,7 @@ interface PostListItemProps {
   post: PostStateWithoutContents;
   categoryName: string;
   categorySlug: string;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | null;
   commentCount?: number;
   showBookmark?: boolean;
   isBookmarked?: boolean;

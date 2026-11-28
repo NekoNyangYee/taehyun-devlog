@@ -23,7 +23,7 @@ export function PopularSidebar({ posts, categories }: PopularSidebarProps) {
           const category = categories.find(
             (cat) => cat.id === post.category_id,
           );
-          const categorySlug = lowerURL(category?.name || "");
+          const categorySlug = lowerURL(category?.name || "uncategorized");
 
           return (
             <li key={post.id}>

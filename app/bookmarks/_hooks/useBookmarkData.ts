@@ -18,7 +18,8 @@ import {
   fetchCommentCountsQueryFn,
 } from "@components/queries/commentQueries";
 import { PostStateWithoutContents } from "@components/types/post";
-import { Category } from "@components/types/category";
+const EMPTY_POSTS: PostStateWithoutContents[] = [];
+const EMPTY_BOOKMARKS: number[] = [];
 
 /**
  * 북마크 페이지 데이터 관리 Hook
@@ -33,7 +34,7 @@ export function useBookmarkData() {
     queryKey: postsQueryKey,
     queryFn: fetchPostsQueryFn,
   });
-  const posts = postsQuery.data ?? [];
+  const posts = postsQuery.data ?? EMPTY_POSTS;
 
   const categoriesQuery = useQuery({
     queryKey: categoriesQueryKey,
@@ -46,14 +47,12 @@ export function useBookmarkData() {
     queryFn: () => fetchBookmarksQueryFn(userId),
     enabled: Boolean(userId),
   });
-  const bookmarks = bookmarksQuery.data ?? [];
-
-  const postIds = useMemo(() => posts.map((post) => post.id), [posts]);
+  const bookmarks = bookmarksQuery.data ?? EMPTY_BOOKMARKS;
 
   const { data: comments = [] } = useQuery({
-    queryKey: commentCountsQueryKey(postIds),
-    queryFn: () => fetchCommentCountsQueryFn(postIds),
-    enabled: postIds.length > 0,
+    queryKey: commentCountsQueryKey(),
+    queryFn: () => fetchCommentCountsQueryFn(),
+    enabled: bookmarks.length > 0,
   });
 
   // 북마크된 게시물만 필터링
@@ -76,5 +75,6 @@ export function useBookmarkData() {
     userId,
     session,
     isLoading,
+    error: bookmarksQuery.error,
   };
 }

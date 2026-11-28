@@ -4,7 +4,6 @@ export type {
   PostState,
   PostStateWithoutContents,
   PostMeta,
-  PostMetrics,
 } from "@components/types/post";
 
 // UI 상태만 관리 (서버 상태는 TanStack Query에서 관리)

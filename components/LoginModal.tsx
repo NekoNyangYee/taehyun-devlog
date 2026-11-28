@@ -7,13 +7,10 @@ import { createPortal } from "react-dom";
 import { SocialLoginButton } from "./SocialLoginButton";
 import { useLogin } from "@components/lib/hooks/useLogin";
 import { useLoginModalStore } from "@components/store/loginModalStore";
-import { supabase } from "@components/lib/supabaseClient";
-import { useSessionStore } from "@components/store/sessionStore";
 
 export default function LoginModal() {
   const isOpen = useLoginModalStore((s) => s.isOpen);
   const close = useLoginModalStore((s) => s.close);
-  const addSession = useSessionStore((s) => s.addSession);
   const { isLoading, handleSocialLogin } = useLogin();
 
   // ESC + body scroll lock
@@ -30,18 +27,6 @@ export default function LoginModal() {
     };
   }, [isOpen, close]);
 
-  // 로그인 성공 시 모달 자동 닫기
-  useEffect(() => {
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session) {
-          addSession(session);
-          close();
-        }
-      },
-    );
-    return () => listener?.subscription.unsubscribe();
-  }, [addSession, close]);
 
   if (typeof window === "undefined") return null;
 

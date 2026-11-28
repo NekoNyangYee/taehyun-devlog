@@ -1,5 +1,8 @@
 "use client";
 
+import { useAppAlertDialog } from "./AppAlertDialogProvider";
+import { useMyProfile } from "@components/queries/profileQueries";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -28,7 +31,9 @@ export default function MobileNavBar({
   onLoginClick?: () => void;
 }) {
   const router = useRouter();
+  const { showAlert } = useAppAlertDialog();
   const { session, addSession } = useSessionStore();
+  const profile = useMyProfile(session?.user.id);
   const isClient = useIsClient();
   useEffect(() => {
     if (!isOpen) return;
@@ -48,7 +53,11 @@ export default function MobileNavBar({
   }, [isOpen, onClose]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      await showAlert({ title: "로그아웃 실패", description: error.message, type: "error" });
+      return;
+    }
     addSession(null);
     router.push("/");
     onClose();
@@ -102,17 +111,18 @@ export default function MobileNavBar({
                 className="flex min-w-0 flex-1 items-center gap-3"
               >
                 <img
-                  src={session.user.user_metadata?.avatar_url || "/default.png"}
+                  src={profile.data?.profile_image || session.user.user_metadata?.avatar_url || "/default.png"}
                   alt="프로필"
                   className="h-10 w-10 rounded-full object-cover"
                 />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-gray-950 dark:text-white">
-                    {session.user.user_metadata?.name || "사용자"}
+                    {profile.data?.nickname || session.user.user_metadata?.name || "사용자"}
                   </p>
                   <p className="truncate text-xs text-metricsText">
                     {session.user.email}
                   </p>
+            {profile.error && <p role="status" className="text-xs text-metricsText">{profile.error.message}</p>}
                 </div>
               </Link>
               <button

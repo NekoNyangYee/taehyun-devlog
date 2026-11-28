@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { useSessionStore } from "@components/store/sessionStore";
 import {
     bookmarkQueryKey,
@@ -55,13 +54,11 @@ export function usePostsData(
         enabled: Boolean(userId),
     });
 
-    const postIds = useMemo(() => posts.map((post) => post.id), [posts]);
-
     const { data: comments = [] } = useQuery({
-        queryKey: commentCountsQueryKey(postIds),
-        queryFn: () => fetchCommentCountsQueryFn(postIds),
+        queryKey: commentCountsQueryKey(),
+        queryFn: () => fetchCommentCountsQueryFn(),
         initialData: initialComments,
-        enabled: postIds.length > 0,
+        enabled: posts.length > 0,
     });
 
     return {

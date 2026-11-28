@@ -1,4 +1,6 @@
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
+import { fetchPostByIdQueryFn } from "@components/queries/postQueries";
+import { fetchCategoriesQueryFn } from "@components/queries/categoryQueries";
 import satori from "satori";
 import { SITE_URL } from "@components/lib/siteUrl";
 
@@ -45,30 +47,7 @@ interface RouteContext {
   }>;
 }
 
-type OgPost = {
-  title: string;
-  created_at: string;
-  category_id: number;
-};
-
-type CategoryData = {
-  name: string;
-  thumbnail: string | null;
-};
-
 const baseUrl = SITE_URL;
-
-const getPostSlugCandidates = (slug: string) => {
-  const candidates = new Set([slug]);
-
-  try {
-    candidates.add(decodeURIComponent(slug));
-  } catch {
-    /* keep original slug */
-  }
-
-  return Array.from(candidates).filter(Boolean);
-};
 
 const toAbsoluteUrl = (url?: string | null) => {
   if (!url) return null;
@@ -118,59 +97,6 @@ const getThumbnailLogoSrc = async (origin: string) => {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 
-const fetchSupabaseRows = async <T,>(
-  table: string,
-  params: Record<string, string>,
-) => {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) return [];
-
-  const url = new URL(`/rest/v1/${table}`, supabaseUrl);
-  Object.entries(params).forEach(([key, value]) => {
-    url.searchParams.set(key, value);
-  });
-
-  const response = await fetch(url.toString(), {
-    headers: {
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${supabaseAnonKey}`,
-    },
-  });
-
-  if (!response.ok) return [];
-
-  return (await response.json()) as T[];
-};
-
-const fetchPostBySlug = async (slug: string) => {
-  for (const candidate of getPostSlugCandidates(slug)) {
-    const [post] = await fetchSupabaseRows<OgPost>("posts", {
-      select: "title,created_at,category_id",
-      slug: `eq.${candidate}`,
-      order: "created_at.desc",
-      limit: "1",
-    });
-
-    if (post) return post;
-  }
-
-  return null;
-};
-
-const fetchCategoryById = async (categoryId?: number) => {
-  if (!categoryId) return null;
-
-  const [category] = await fetchSupabaseRows<CategoryData>("categories", {
-    select: "name,thumbnail",
-    id: `eq.${categoryId}`,
-    limit: "1",
-  });
-
-  return category ?? null;
-};
-
 const CalendarIcon = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
     <path
@@ -207,13 +133,14 @@ export async function GET(request: Request, { params }: RouteContext) {
 
   const { id } = await params;
   const assetOrigin = new URL(request.url).origin;
-  const [fontData, logoSrc, post] = await Promise.all([
+  const [fontData, logoSrc, post, categories] = await Promise.all([
     getOgFont(assetOrigin),
     getThumbnailLogoSrc(assetOrigin),
-    fetchPostBySlug(id),
+    fetchPostByIdQueryFn(id),
+    fetchCategoriesQueryFn(),
   ]);
 
-  const category = await fetchCategoryById(post?.category_id);
+  const category = categories.find(row => row.id === post.category_id);
   const title = post?.title ?? "TaeHyun's Devlog";
   const categoryName = category?.name ?? "Devlog";
   const thumbnailUrl = toSatoriCompatibleImageUrl(category?.thumbnail);

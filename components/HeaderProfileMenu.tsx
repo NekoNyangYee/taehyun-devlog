@@ -1,5 +1,7 @@
 "use client";
 
+import { useMyProfile } from "@components/queries/profileQueries";
+
 import type { Session } from "@supabase/supabase-js";
 import { BookmarkIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
@@ -16,10 +18,11 @@ export default function HeaderProfileMenu({
 }: HeaderProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const profile = useMyProfile(session.user.id);
   const metadata = session.user.user_metadata;
-  const avatarUrl = metadata.avatar_url || metadata.picture || "/default.png";
+  const avatarUrl = profile.data?.profile_image || metadata.avatar_url || metadata.picture || "/default.png";
   const displayName =
-    metadata.full_name || metadata.name || session.user.email || "사용자";
+    profile.data?.nickname || metadata.full_name || metadata.name || session.user.email || "사용자";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -70,6 +73,7 @@ export default function HeaderProfileMenu({
             <p className="mt-0.5 truncate text-xs text-metricsText">
               {session.user.email}
             </p>
+            {profile.error && <p role="status" className="text-xs text-metricsText">{profile.error.message}</p>}
           </div>
 
           <div className="p-1.5">

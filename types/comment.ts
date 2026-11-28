@@ -2,29 +2,12 @@ export interface CommentRow {
   id: number;
   post_id: number;
   parent_id: number | null;
-  author_id: string;
   author_name: string;
-  profile_image: string;
+  profile_image: string | null;
   content: string;
-  status: boolean;
-  created_at: string;
+  created_at: string | null;
   updated_at: string | null;
+  can_edit?: boolean;
+  can_delete?: boolean;
+  status?: boolean;
 }
-
-export interface CommentState {
-  id: number;
-  post_id: number;
-  parent_id: number | null;
-  author_id: string;
-  author_name: string;
-  profile_image: string;
-  content: string;
-  status: boolean;
-  created_at: Date;
-  updated_at?: Date;
-}
-
-export type CommentInsertPayload = Omit<CommentRow, "id">;
-export type CommentUpdatePayload = Partial<Omit<CommentRow, "id">> & {
-  id: number;
-};

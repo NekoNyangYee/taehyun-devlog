@@ -7,8 +7,8 @@ dayjs.extend(timezone);
 
 dayjs.tz.setDefault("Asia/Seoul");
 
-export const formatDate = (date: Date | string) => {
-    return dayjs(date).format("YYYY년 MM월 DD일 HH:mm");
+export const formatDate = (date: Date | string | null) => {
+    return date ? dayjs(date).format("YYYY년 MM월 DD일 HH:mm") : "";
 };
 
 export default dayjs;

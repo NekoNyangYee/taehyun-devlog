@@ -23,7 +23,7 @@ export default function BookmarkContent() {
     bookmarks,
     userId,
     session,
-    isLoading,
+    isLoading, error,
   } = useBookmarkData();
 
   const { toggleBookmark } = useBookmarkToggle(userId);
@@ -45,12 +45,12 @@ export default function BookmarkContent() {
   const filteredAndSortedPosts = useMemo(() => {
     const selectedIds = new Set(selectedCategories.map(Number));
     const filtered = selectedIds.size
-      ? bookmarkedPosts.filter((post) => selectedIds.has(post.category_id))
+      ? bookmarkedPosts.filter((post) => post.category_id !== null && selectedIds.has(post.category_id))
       : bookmarkedPosts;
 
     return [...filtered].sort(
       (a, b) =>
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
     );
   }, [bookmarkedPosts, selectedCategories]);
 
@@ -75,6 +75,8 @@ export default function BookmarkContent() {
       />
     );
   }
+
+  if (error) return <p role="status" className="my-12">{error.message}</p>;
 
   if (bookmarkedPosts.length === 0) {
     return (

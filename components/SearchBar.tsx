@@ -8,7 +8,7 @@ import { useSessionStore } from "@components/store/sessionStore";
 import { useQuery } from "@tanstack/react-query";
 import {
   postsQueryKey,
-  fetchPostsQueryFn,
+  searchPosts,
   bookmarkQueryKey,
   fetchBookmarksQueryFn,
 } from "@components/queries/postQueries";
@@ -37,9 +37,9 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
   const normalizedKeyword = keyword.trim().toLowerCase();
 
   const { data: posts = [] } = useQuery({
-    queryKey: postsQueryKey,
-    queryFn: fetchPostsQueryFn,
-    enabled: isVisible,
+    queryKey: [...postsQueryKey, "search", normalizedKeyword],
+    queryFn: () => searchPosts(normalizedKeyword),
+    enabled: isVisible && !!normalizedKeyword,
   });
 
   const { data: categories = [] } = useQuery({
@@ -54,12 +54,10 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
     enabled: isVisible && Boolean(userId),
   });
 
-  const postIds = useMemo(() => posts.map((post) => post.id), [posts]);
-
   const { data: commentCounts = [] } = useQuery({
-    queryKey: commentCountsQueryKey(postIds),
-    queryFn: () => fetchCommentCountsQueryFn(postIds),
-    enabled: isVisible && postIds.length > 0,
+    queryKey: commentCountsQueryKey(),
+    queryFn: () => fetchCommentCountsQueryFn(),
+    enabled: isVisible && posts.length > 0,
   });
 
   const bookmarkedPosts = useMemo(
@@ -67,17 +65,8 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
     [bookmarks, posts]
   );
 
-  const filteredPosts = normalizedKeyword
-    ? posts.filter((post) =>
-        post.title.toLowerCase().includes(normalizedKeyword)
-      )
-    : [];
-
-  const filteredBookmarkedPosts = normalizedKeyword
-    ? bookmarkedPosts.filter((post) =>
-        post.title.toLowerCase().includes(normalizedKeyword)
-      )
-    : [];
+  const filteredPosts = posts;
+  const filteredBookmarkedPosts = bookmarkedPosts;
 
   const getCategory = (post: PostStateWithoutContents) =>
     categories.find((cat) => cat.id === post.category_id);
@@ -152,7 +141,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
         <PostListItem
           post={post}
           categoryName={category?.name || "미분류"}
-          categorySlug={lowerURL(category?.name || "")}
+          categorySlug={lowerURL(category?.name || "uncategorized")}
           thumbnailUrl={category?.thumbnail}
           commentCount={commentCount}
           variant="compact"
@@ -248,6 +237,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
               placeholder="검색어를 입력하세요"
               className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-gray-950 outline-none placeholder:text-gray-400 dark:text-gray-50 dark:placeholder:text-gray-500"
               autoFocus
+              maxLength={300}
               value={keyword}
               onChange={(event) => {
                 setKeyword(event.target.value);

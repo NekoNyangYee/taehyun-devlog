@@ -30,10 +30,9 @@ const NAV_ITEMS: NavItem[] = [
 export default function Header() {
   const currentPath: string = usePathname();
   const router = useRouter();
-  const { session, addSession } = useSessionStore();
+  const { session, addSession, isLoading } = useSessionStore();
   const [isMobileNavVisible, setMobileNavVisible] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [sessionHydrated, setSessionHydrated] = useState(false);
   const openLogin = useLoginModalStore((s) => s.open);
   const { showAlert } = useAppAlertDialog();
   const {
@@ -46,14 +45,6 @@ export default function Header() {
   const closeMobileNav = useCallback(() => setMobileNavVisible(false), []);
 
   useEffect(() => {
-    const fetchSession = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (data.session) addSession(data.session);
-      else addSession(null);
-      if (error) console.error(error);
-      setSessionHydrated(true);
-    };
-
     const handleResize = () => {
       if (window.innerWidth >= 1024) setMobileNavVisible(false);
     };
@@ -67,7 +58,6 @@ export default function Header() {
       setIsScrolled(y > 200);
     };
 
-    fetchSession();
     window.addEventListener("resize", handleResize);
     window.addEventListener("scroll", handleScroll, { passive: true });
     document.addEventListener("scroll", handleScroll, { passive: true });
@@ -80,14 +70,18 @@ export default function Header() {
   }, [addSession]);
 
   const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      await showAlert({ title: "로그아웃 실패", description: error.message, type: "error" });
+      return;
+    }
+    addSession(null);
+    router.push("/");
     await showAlert({
       title: "로그아웃 완료",
       description: "로그아웃 되었습니다.",
       type: "success",
     });
-    await supabase.auth.signOut();
-    addSession(null);
-    router.push("/");
   };
 
   if (currentPath === "/login") return null;
@@ -105,7 +99,7 @@ export default function Header() {
       >
         <div className="site-container">
           <div
-            className={`flex h-[65px] items-center justify-between gap-4 ${
+            className={`flex h-[var(--site-header-height)] items-center justify-between gap-4 ${
               isScrolled || hasExpandedMobileNav ? "" : "pointer-events-auto"
             }`}
           >
@@ -141,7 +135,7 @@ export default function Header() {
 
             {/* Session button (icon only) — 세션 hydration 완료 전까지는 자리만 차지하여 깜빡임 방지 */}
             <div className="hidden lg:block min-w-9 h-9">
-              {sessionHydrated &&
+              {!isLoading &&
                 (session ? (
                   <HeaderProfileMenu
                     session={session}

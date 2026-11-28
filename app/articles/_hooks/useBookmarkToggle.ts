@@ -4,6 +4,7 @@ import {
     useAddBookmark,
     useRemoveBookmark,
 } from "@components/queries/postMutations";
+import { useLoginModalStore } from "@components/store/loginModalStore";
 import { useAppAlertDialog } from "@components/components/AppAlertDialogProvider";
 
 /**
@@ -27,18 +28,15 @@ export function useBookmarkToggle(userId?: string) {
         }
 
         if (!userId) {
-            await showAlert({
-                title: "로그인이 필요합니다",
-                description: "북마크를 사용하려면 로그인해주세요.",
-                type: "warning",
-            });
+            useLoginModalStore.getState().open();
             return;
         }
 
-        if (isBookmarked) {
-            await removeBookmarkMutation.mutateAsync({ userId, postId });
-        } else {
-            await addBookmarkMutation.mutateAsync({ userId, postId });
+        try {
+            const mutation = isBookmarked ? removeBookmarkMutation : addBookmarkMutation;
+            await mutation.mutateAsync({ userId, postId });
+        } catch (error) {
+            await showAlert({ title: "북마크", description: (error as Error).message });
         }
     };
 

@@ -4,7 +4,38 @@
 
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css");
 
+@layer base {
+  :root {
+    --site-header-height: 65px;
+  }
+}
+
 @layer components {
+  .mobile-toc {
+    --toc-viewport-height: 100vh;
+    --toc-bottom-gap: calc(2rem + env(safe-area-inset-bottom, 0px));
+    --toc-area-height: calc(var(--toc-viewport-height) - var(--site-header-height));
+    top: var(--site-header-height);
+    height: var(--toc-area-height);
+  }
+
+  @supports (height: 100dvh) {
+    .mobile-toc {
+      --toc-viewport-height: 100dvh;
+    }
+  }
+
+  .mobile-toc-sheet {
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .mobile-toc-list {
+    /* The expanded sheet occupies 71.5% of the space between header and bottom gap.
+       Reserve its handle, footer and borders before sizing the scrollable list. */
+    max-height: max(0px, calc((var(--toc-area-height) - var(--toc-bottom-gap)) * 0.715 - 4.375rem));
+  }
+
   .site-container {
     @apply mx-auto w-full max-w-[77.5rem] px-4 sm:px-5 md:px-6 lg:px-8;
   }

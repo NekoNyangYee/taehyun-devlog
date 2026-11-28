@@ -9,14 +9,12 @@ import {
     fetchPopularPostsQueryFn,
     postsPageQueryKey,
     fetchPostsPageQueryFn,
-    postsByIdsQueryKey,
-    fetchPostsByIdsQueryFn,
+    postsQueryKey,
+    fetchPostsQueryFn,
 } from "@components/queries/postQueries";
 import {
     categoriesQueryKey,
     fetchCategoriesQueryFn,
-    categoryCountsQueryKey,
-    fetchCategoryCountsQueryFn,
 } from "@components/queries/categoryQueries";
 import {
     recentCommentsQueryKey,
@@ -35,7 +33,7 @@ const EMPTY_POSTS: PostStateWithoutContents[] = [];
 
 /**
  * 홈 페이지 데이터 관리 Hook
- * - 전체 아티클은 서버 사이드 페이지네이션(range + count)으로 페이지 단위 조회
+ * - 전체 아티클은 FastAPI 페이지네이션으로 페이지 단위 조회
  * - 캐러셀/인기 글/최신 댓글은 각각 가벼운 전용 쿼리로 분리해 과다 패칭 방지
  */
 export function useHomeData(page: number, pageSize: number) {
@@ -44,10 +42,17 @@ export function useHomeData(page: number, pageSize: number) {
         queryFn: fetchCategoriesQueryFn,
     });
 
-    const { data: categoryCounts = {} } = useQuery({
-        queryKey: categoryCountsQueryKey,
-        queryFn: fetchCategoryCountsQueryFn,
+    const { data: publicCards = EMPTY_POSTS } = useQuery({
+        queryKey: postsQueryKey,
+        queryFn: fetchPostsQueryFn,
     });
+    const categoryCounts = useMemo(() => {
+        const counts: Record<number, number> = {};
+        for (const { category_id } of publicCards) {
+            if (category_id !== null) counts[category_id] = (counts[category_id] ?? 0) + 1;
+        }
+        return counts;
+    }, [publicCards]);
 
     // 상단 캐러셀 (최신 공개 게시물 5개)
     const { data: featured = [] } = useQuery({
@@ -69,17 +74,13 @@ export function useHomeData(page: number, pageSize: number) {
     });
     const posts = pageData?.posts ?? EMPTY_POSTS;
     const total = pageData?.total ?? 0;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const totalPages = Math.max(1, pageData?.totalPages ?? 0);
 
     // 현재 페이지 + 캐러셀에 노출된 게시물의 댓글만 조회 (수 표시용)
-    const visiblePostIds = useMemo(
-        () => Array.from(new Set([...posts, ...featured].map((p) => p.id))),
-        [posts, featured]
-    );
     const { data: comments = [] } = useQuery({
-        queryKey: commentCountsQueryKey(visiblePostIds),
-        queryFn: () => fetchCommentCountsQueryFn(visiblePostIds),
-        enabled: visiblePostIds.length > 0,
+        queryKey: commentCountsQueryKey(),
+        queryFn: () => fetchCommentCountsQueryFn(),
+        enabled: posts.length > 0 || featured.length > 0,
     });
 
     // 최신 댓글 (전역) + 해당 게시물 제목 매핑
@@ -87,16 +88,6 @@ export function useHomeData(page: number, pageSize: number) {
         queryKey: recentCommentsQueryKey(RECENT_COMMENTS_LIMIT),
         queryFn: () => fetchRecentCommentsQueryFn(RECENT_COMMENTS_LIMIT),
     });
-    const recentPostIds = useMemo(
-        () => Array.from(new Set(recentComments.map((c) => c.post_id))),
-        [recentComments]
-    );
-    const { data: recentCommentPosts = [] } = useQuery({
-        queryKey: postsByIdsQueryKey(recentPostIds),
-        queryFn: () => fetchPostsByIdsQueryFn(recentPostIds),
-        enabled: recentPostIds.length > 0,
-    });
-
     return {
         featured,
         posts,
@@ -108,6 +99,6 @@ export function useHomeData(page: number, pageSize: number) {
         comments,
         popularPosts,
         recentComments,
-        recentCommentPosts,
+        recentCommentPosts: publicCards,
     };
 }

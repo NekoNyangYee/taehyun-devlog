@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronUp, ListTree } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
+import { createPortal } from "react-dom";
 
 interface Heading {
   id: string;
@@ -65,10 +66,16 @@ export default function MobileTOC({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setIsOpen(false);
     };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const handleLayoutChange = () => {
+      if (desktop.matches) setIsOpen(false);
+    };
 
+    desktop.addEventListener("change", handleLayoutChange);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", handleLayoutChange);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
@@ -84,17 +91,14 @@ export default function MobileTOC({
     onScrollTo(id);
   };
 
-  return (
-    <div
-      className="fixed inset-x-0 z-20 mt-6 whitespace-normal lg:hidden"
-      style={{ bottom: "calc(2rem + env(safe-area-inset-bottom))" }}
-    >
+  return createPortal(
+    <div className="mobile-toc pointer-events-none fixed inset-x-0 z-20 whitespace-normal lg:hidden">
       <AnimatePresence>
         {isVisible && isOpen && (
           <motion.button
             type="button"
             aria-label="목차 닫기"
-            className="fixed inset-0 z-0 bg-black/20 backdrop-blur-[2px] lg:hidden dark:bg-black/45"
+            className="pointer-events-auto absolute inset-0 h-full w-full bg-black/20 backdrop-blur-[2px] dark:bg-black/45"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -108,7 +112,7 @@ export default function MobileTOC({
         {isVisible && (
           <motion.div
             layout="position"
-            className="relative z-10 px-3 lg:hidden sm:px-4"
+            className="mobile-toc-sheet absolute inset-x-0 bottom-[var(--toc-bottom-gap)] z-10"
             initial={{ opacity: 0, y: 28, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
@@ -117,7 +121,7 @@ export default function MobileTOC({
             <motion.div
               layout
               transition={sheetTransition}
-              className={`mx-auto w-full max-w-4xl overflow-hidden border border-black/[0.08] bg-white dark:border-white/[0.12] dark:bg-zinc-900 ${
+              className={`pointer-events-auto mx-auto w-full max-w-4xl overflow-hidden border border-black/[0.08] bg-white dark:border-white/[0.12] dark:bg-zinc-900 ${
                 isOpen ? "rounded-[28px]" : "rounded-[22px]"
               }`}
             >
@@ -135,7 +139,7 @@ export default function MobileTOC({
                     <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-gray-300 dark:bg-zinc-600" />
                     <nav
                       aria-label="이 글의 목차"
-                      className="max-h-[min(62dvh,34rem)] overflow-y-auto overscroll-contain px-4 pb-3 pt-3 sm:px-5"
+                      className="mobile-toc-list overflow-y-auto overscroll-contain px-4 pb-3 pt-3 sm:px-5"
                     >
                       {headingGroups.map((group, index) => (
                         <div key={group.h2.id} className="flex flex-col">
@@ -205,6 +209,7 @@ export default function MobileTOC({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </div>,
+    document.body,
   );
 }
