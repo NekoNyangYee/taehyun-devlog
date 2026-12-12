@@ -6,10 +6,10 @@
 
 | 환경 | 서버 환경 변수 `BLOG_API_PROXY_ORIGIN` |
 | --- | --- |
-| 로컬 개발 → Pi Docker (기본) | `https://thkim.tail969319.ts.net:8443` |
+| 로컬 개발 → Pi Docker (기본) | `https://taehyun-devlog.tail969319.ts.net` |
 | 로컬 개발 → 개발용 FastAPI | `http://127.0.0.1:8000` 또는 개발 백엔드의 실제 origin |
 | Vercel Preview | 프리뷰용 FastAPI origin을 명시 |
-| Vercel Production | `https://thkim.tail969319.ts.net:8443` |
+| Vercel Production | `https://taehyun-devlog.tail969319.ts.net` |
 
 `npm run dev`는 `.env.development`에서 Pi 주소를 읽습니다. 이 PC에서만 백엔드를 바꾸려면 `.env.development.local`에 `BLOG_API_PROXY_ORIGIN=http://127.0.0.1:8000`처럼 사용할 주소를 지정하세요. Pi의 `127.0.0.1:18081`은 Pi 내부에서 컨테이너로 연결되는 포트입니다.
 
