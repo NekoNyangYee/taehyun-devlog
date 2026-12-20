@@ -8,6 +8,7 @@ import { Pagination } from "./Pagination";
 import { PopularSidebar } from "./PopularSidebar";
 import { RecentComments } from "./RecentComments";
 import { useHomeData } from "../_hooks/useHomeData";
+import PageLoading from "@components/components/loading/PageLoading";
 
 const PAGE_SIZE = 8;
 
@@ -16,6 +17,7 @@ export default function HomeContent() {
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const {
+    isLoading,
     featured,
     posts,
     totalPages,
@@ -34,6 +36,8 @@ export default function HomeContent() {
     setPage(next);
     listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [page]);
+
+  if (isLoading) return <PageLoading />;
 
   return (
     <div className="my-6 flex w-full flex-col gap-6 md:my-8 md:gap-8">

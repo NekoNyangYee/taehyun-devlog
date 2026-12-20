@@ -37,12 +37,12 @@ const EMPTY_POSTS: PostStateWithoutContents[] = [];
  * - 캐러셀/인기 글/최신 댓글은 각각 가벼운 전용 쿼리로 분리해 과다 패칭 방지
  */
 export function useHomeData(page: number, pageSize: number) {
-    const { data: categories = [] } = useQuery({
+    const { data: categories = [], isLoading: isCategoriesLoading } = useQuery({
         queryKey: categoriesQueryKey,
         queryFn: fetchCategoriesQueryFn,
     });
 
-    const { data: publicCards = EMPTY_POSTS } = useQuery({
+    const { data: publicCards = EMPTY_POSTS, isLoading: isPublicCardsLoading } = useQuery({
         queryKey: postsQueryKey,
         queryFn: fetchPostsQueryFn,
     });
@@ -55,19 +55,19 @@ export function useHomeData(page: number, pageSize: number) {
     }, [publicCards]);
 
     // 상단 캐러셀 (최신 공개 게시물 5개)
-    const { data: featured = [] } = useQuery({
+    const { data: featured = [], isLoading: isFeaturedLoading } = useQuery({
         queryKey: featuredPostsQueryKey(FEATURED_LIMIT),
         queryFn: () => fetchFeaturedPostsQueryFn(FEATURED_LIMIT),
     });
 
     // 인기 있는 글 (좋아요 상위)
-    const { data: popularPosts = [] } = useQuery({
+    const { data: popularPosts = [], isLoading: isPopularLoading } = useQuery({
         queryKey: popularPostsQueryKey(POPULAR_LIMIT),
         queryFn: () => fetchPopularPostsQueryFn(POPULAR_LIMIT),
     });
 
     // 전체 아티클 — 서버 페이지네이션. 페이지 전환 시 이전 데이터 유지(깜빡임 방지)
-    const { data: pageData, isFetching: isPageFetching } = useQuery({
+    const { data: pageData, isLoading: isPageLoading, isFetching: isPageFetching } = useQuery({
         queryKey: postsPageQueryKey(page, pageSize),
         queryFn: () => fetchPostsPageQueryFn(page, pageSize),
         placeholderData: keepPreviousData,
@@ -77,18 +77,20 @@ export function useHomeData(page: number, pageSize: number) {
     const totalPages = Math.max(1, pageData?.totalPages ?? 0);
 
     // 현재 페이지 + 캐러셀에 노출된 게시물의 댓글만 조회 (수 표시용)
-    const { data: comments = [] } = useQuery({
+    const { data: comments = [], isLoading: isCommentsLoading } = useQuery({
         queryKey: commentCountsQueryKey(),
         queryFn: () => fetchCommentCountsQueryFn(),
         enabled: posts.length > 0 || featured.length > 0,
     });
 
     // 최신 댓글 (전역) + 해당 게시물 제목 매핑
-    const { data: recentComments = [] } = useQuery({
+    const { data: recentComments = [], isLoading: isRecentCommentsLoading } = useQuery({
         queryKey: recentCommentsQueryKey(RECENT_COMMENTS_LIMIT),
         queryFn: () => fetchRecentCommentsQueryFn(RECENT_COMMENTS_LIMIT),
     });
     return {
+        isLoading: isCategoriesLoading || isPublicCardsLoading || isFeaturedLoading ||
+            isPopularLoading || isPageLoading || isCommentsLoading || isRecentCommentsLoading,
         featured,
         posts,
         total,
