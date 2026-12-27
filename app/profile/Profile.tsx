@@ -105,7 +105,7 @@ export default function ProfileDetailPage() {
           >
             기술 스택
           </h2>
-          <div className="mt-5 flex flex-wrap gap-2.5 rounded-3xl bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
+          <div className="mt-5 flex flex-wrap gap-2.5 rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
             {profile.stacks.map((stack) => (
               <span
                 key={stack.name}
@@ -132,7 +132,7 @@ export default function ProfileDetailPage() {
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
             꾸준히 쌓아 온 개발 기록입니다.
           </p>
-          <div className="mt-5 min-w-0 overflow-hidden rounded-3xl bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
+          <div className="mt-5 min-w-0 overflow-hidden rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
             <div className="min-w-0">
               <GitHubCalendar
                 username={profile.username}
@@ -198,7 +198,7 @@ function ProfileHistorySection({
         {items.map((item, index) => (
           <div
             key={item.title}
-            className="flex items-start gap-4 rounded-2xl bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-6"
+            className="flex items-start gap-4 rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-6"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-gray-700 ring-1 ring-gray-200 dark:bg-white/[0.07] dark:text-gray-200 dark:ring-white/10">
               {icon}

@@ -924,7 +924,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           <RenderedContent html={updatedContent || post?.contents || ""} />
         </article>
         {headingGroups.length > 0 && (
-          <aside className="hidden max-h-[calc(100vh-7rem)] w-[18rem] shrink-0 self-start overflow-hidden rounded-3xl bg-gray-100/80 dark:bg-white/[0.06] lg:sticky lg:top-24 lg:flex lg:flex-col">
+          <aside className="hidden max-h-[calc(100vh-7rem)] w-[18rem] shrink-0 self-start overflow-hidden rounded-container bg-gray-100/80 dark:bg-white/[0.06] lg:sticky lg:top-24 lg:flex lg:flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex min-h-14 items-center px-5 text-base font-bold text-gray-950 dark:text-white">
                 목차
@@ -985,7 +985,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
                 previousCategory?.name || "uncategorized",
               ),
             )}/${previousPage.slug}`}
-            className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-2xl bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-1"
+            className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-container bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-1"
           >
             {previousCategory?.thumbnail && (
               <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-[45%] max-w-48 overflow-hidden">
@@ -1021,7 +1021,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
                 nextCategory?.name || "uncategorized",
               ),
             )}/${nextPage.slug}`}
-            className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-2xl bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-2"
+            className="group relative isolate min-h-28 min-w-0 overflow-hidden rounded-container bg-gray-100 px-5 py-4 transition-shadow hover:ring-1 hover:ring-gray-300 dark:bg-zinc-900 dark:hover:ring-white/15 md:col-start-2"
           >
             {nextCategory?.thumbnail && (
               <div className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[45%] max-w-48 overflow-hidden">
@@ -1085,7 +1085,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           공유
         </Button>
       </div>
-      <Link href="/profile" className="mt-4 block rounded-3xl bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-white/[0.06] dark:hover:bg-white/10">
+      <Link href="/profile" className="mt-4 block rounded-container bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-white/[0.06] dark:hover:bg-white/10">
         <div className="flex items-center justify-between gap-4 px-5 py-6 hover:cursor-pointer md:px-7">
           <div className="flex items-center gap-4">
             <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-full">
@@ -1162,7 +1162,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           )}
 
           <Textarea
-            className="mt-4 min-h-36 w-full resize-y rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm leading-6 shadow-none placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-gray-300 dark:border-white/10 dark:bg-white/[0.03] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus-visible:ring-white/20"
+            className="mt-4 min-h-36 w-full resize-y rounded-container border border-gray-200 bg-white px-4 py-4 text-sm leading-6 shadow-none placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-gray-300 dark:border-white/10 dark:bg-white/[0.03] dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus-visible:ring-white/20"
             placeholder={
               session
                 ? "댓글을 입력하세요. (최대 1000자)"
@@ -1191,7 +1191,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
             <div
               key={comment.id}
               className={cn(
-                "mt-6 flex flex-col overflow-hidden rounded-2xl bg-gray-50 dark:bg-white/[0.04]",
+                "mt-6 flex flex-col overflow-hidden rounded-container bg-gray-50 dark:bg-white/[0.04]",
                 session &&
                   editingCommentId !== comment.id &&
                   "cursor-pointer",
@@ -1305,7 +1305,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
                     >
                       <div
                         className={cn(
-                          "flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-gray-200 dark:bg-white/[0.035] dark:ring-white/10 sm:p-5",
+                          "flex flex-col gap-3 rounded-container bg-white p-4 ring-1 ring-gray-200 dark:bg-white/[0.035] dark:ring-white/10 sm:p-5",
                         )}
                       >
                       <CornerDownRight

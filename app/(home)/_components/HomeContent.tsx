@@ -65,7 +65,10 @@ export default function HomeContent() {
           />
         </main>
 
-        <aside className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-20">
+        <aside
+          aria-label="인기 아티클과 최근 댓글"
+          className="content-scrollbar grid min-w-0 grid-cols-1 gap-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-2"
+        >
           <PopularSidebar posts={popularPosts} categories={categories} />
           <RecentComments
             comments={recentComments}

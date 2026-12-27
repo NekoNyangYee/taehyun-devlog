@@ -121,9 +121,7 @@ export default function MobileTOC({
             <motion.div
               layout
               transition={sheetTransition}
-              className={`pointer-events-auto mx-auto w-full max-w-4xl overflow-hidden border border-black/[0.08] bg-white dark:border-white/[0.12] dark:bg-zinc-900 ${
-                isOpen ? "rounded-[28px]" : "rounded-[22px]"
-              }`}
+              className={`pointer-events-auto mx-auto w-full max-w-4xl overflow-hidden border border-black/[0.08] bg-white dark:border-white/[0.12] dark:bg-zinc-900 rounded-container`}
             >
               <AnimatePresence initial={false}>
                 {isOpen && (
@@ -188,7 +186,7 @@ export default function MobileTOC({
                   aria-expanded={isOpen}
                   aria-controls="mobile-table-of-contents"
                   onClick={() => setIsOpen((open) => !open)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-gray-900 transition-colors hover:bg-gray-100 active:bg-gray-200/70 dark:text-gray-100 dark:hover:bg-white/[0.07] dark:active:bg-white/10"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-container px-3 py-2.5 text-left text-gray-900 transition-colors hover:bg-gray-100 active:bg-gray-200/70 dark:text-gray-100 dark:hover:bg-white/[0.07] dark:active:bg-white/10"
                 >
                   <ListTree size={18} className="shrink-0 text-blue-500" />
                   <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">

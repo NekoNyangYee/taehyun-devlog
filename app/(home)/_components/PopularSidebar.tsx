@@ -14,7 +14,7 @@ export function PopularSidebar({ posts, categories }: PopularSidebarProps) {
   if (posts.length === 0) return null;
 
   return (
-    <section className="min-w-0 rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900">
+    <section className="min-w-0 rounded-container bg-gray-100 p-6 dark:bg-zinc-900">
       <h2 className="mb-5 text-lg font-bold text-gray-700 dark:text-gray-200">
         인기 아티클
       </h2>

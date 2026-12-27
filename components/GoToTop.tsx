@@ -83,7 +83,7 @@ export function GotoTop({
                 : "pointer-events-none translate-y-2 opacity-0"
             }`
           : variant === "mobile"
-            ? `flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-gray-700 transition-colors hover:bg-gray-100 active:bg-gray-200/70 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-white/[0.07] dark:active:bg-white/10 ${
+            ? `flex h-11 w-11 shrink-0 items-center justify-center rounded-container text-gray-700 transition-colors hover:bg-gray-100 active:bg-gray-200/70 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-white/[0.07] dark:active:bg-white/10 ${
                 currentHeight
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none -translate-y-2 opacity-0"

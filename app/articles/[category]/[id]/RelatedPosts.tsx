@@ -45,7 +45,7 @@ export function RelatedPosts({ post, posts, category }: RelatedPostsProps) {
           <article key={item.id} className="min-w-0">
             <Link
               href={`/articles/${categorySlug}/${item.slug}`}
-              className="flex h-full min-h-24 flex-col gap-3 rounded-2xl bg-gray-100 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-zinc-900"
+              className="flex h-full min-h-24 flex-col gap-3 rounded-container bg-gray-100 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-zinc-900"
             >
               <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-950 dark:text-gray-100">
                 {item.title}

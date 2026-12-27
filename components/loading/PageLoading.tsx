@@ -55,7 +55,7 @@ function HomeSkeleton() {
               </div>
             </div>
 
-            <Skeleton className="order-1 aspect-[16/10] w-full rounded-3xl lg:order-2" />
+            <Skeleton className="order-1 aspect-[16/10] w-full rounded-container lg:order-2" />
           </div>
 
           <div className="absolute bottom-6 left-0 flex gap-2">
@@ -81,7 +81,7 @@ function HomeSkeleton() {
           </main>
 
           <aside className="flex min-w-0 flex-col gap-6">
-            <div className="rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900">
+            <div className="rounded-container bg-gray-100 p-6 dark:bg-zinc-900">
               <Skeleton className="mb-5 h-7 w-28 rounded-md" />
               <div className="flex flex-col gap-3">
                 {rowKeys.map((key) => (
@@ -96,7 +96,7 @@ function HomeSkeleton() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900">
+            <div className="rounded-container bg-gray-100 p-6 dark:bg-zinc-900">
               <Skeleton className="mb-5 h-7 w-24 rounded-md" />
               <div className="flex flex-col gap-3">
                 {[0, 1, 2].map((key) => (
@@ -126,10 +126,10 @@ function HomeSkeleton() {
           <div className="flex gap-5 overflow-hidden">
             {rowKeys.map((key) => (
               <div
-                className="flex min-h-[27rem] w-full shrink-0 flex-col rounded-3xl bg-gray-100 p-5 dark:bg-zinc-900 sm:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_3.75rem)/4)]"
+                className="flex min-h-[27rem] w-full shrink-0 flex-col rounded-container bg-gray-100 p-5 dark:bg-zinc-900 sm:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_3.75rem)/4)]"
                 key={key}
               >
-                <Skeleton className="aspect-square w-full rounded-2xl" />
+                <Skeleton className="aspect-square w-full rounded-container" />
                 <Skeleton className="mt-5 h-6 w-3/4 rounded-md" />
                 <Skeleton className="mt-3 h-4 w-full rounded-full" />
                 <Skeleton className="mt-2 h-4 w-4/5 rounded-full" />
@@ -162,9 +162,9 @@ function PostListSkeleton({ titleWidth = "w-28" }: { titleWidth?: string }) {
           </section>
 
           <aside className="order-1 min-w-0 lg:order-2 lg:col-start-2 lg:row-start-1">
-            <Skeleton className="h-14 w-full rounded-2xl lg:hidden" />
+            <Skeleton className="h-14 w-full rounded-container lg:hidden" />
 
-            <div className="hidden rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900 lg:block">
+            <div className="hidden rounded-container bg-gray-100 p-6 dark:bg-zinc-900 lg:block">
               <div className="mb-5 flex items-center justify-between gap-4">
                 <Skeleton className="h-7 w-24 rounded-md" />
                 <Skeleton className="h-4 w-12 rounded-full" />
@@ -215,7 +215,7 @@ function PostDetailSkeleton() {
               <Skeleton className="h-4 w-[94%] rounded-full" />
               <Skeleton className="h-4 w-[82%] rounded-full" />
             </div>
-            <Skeleton className="mt-8 h-64 w-full rounded-2xl" />
+            <Skeleton className="mt-8 h-64 w-full rounded-container" />
             <Skeleton className="mt-10 h-7 w-1/3 rounded-md" />
             <div className="mt-6 space-y-4">
               <Skeleton className="h-4 w-full rounded-full" />
@@ -223,7 +223,7 @@ function PostDetailSkeleton() {
               <Skeleton className="h-4 w-3/4 rounded-full" />
             </div>
           </article>
-          <aside className="hidden w-72 shrink-0 rounded-3xl bg-gray-100/80 p-5 dark:bg-white/[0.06] lg:block">
+          <aside className="hidden w-72 shrink-0 rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.06] lg:block">
             <Skeleton className="h-5 w-16 rounded-md" />
             <div className="mt-6 space-y-4">
               <Skeleton className="h-4 w-full rounded-full" />
@@ -252,7 +252,7 @@ function ProfileSkeleton() {
           {[0, 1].map((section) => (
             <div key={section}>
               <Skeleton className="h-7 w-28 rounded-lg" />
-              <div className="mt-5 rounded-3xl bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
+              <div className="mt-5 rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.055] sm:p-7">
                 <div className="flex flex-wrap gap-3">
                   {[0, 1, 2, 3, 4, 5].map((key) => (
                     <Skeleton className="h-10 w-24 rounded-xl" key={key} />
@@ -267,7 +267,7 @@ function ProfileSkeleton() {
               <Skeleton className="h-7 w-20 rounded-lg" />
               <div className="mt-5 flex flex-col gap-3">
               {rowKeys.slice(0, 2).map((key) => (
-                <div className="rounded-2xl bg-gray-100/80 p-5 dark:bg-white/[0.055]" key={key}>
+                <div className="rounded-container bg-gray-100/80 p-5 dark:bg-white/[0.055]" key={key}>
                   <Skeleton className="h-5 w-3/4 rounded-md" />
                   <Skeleton className="mt-3 h-4 w-1/2 rounded-full" />
                 </div>

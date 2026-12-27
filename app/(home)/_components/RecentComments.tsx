@@ -24,7 +24,7 @@ export function RecentComments({
   const recent = comments.slice(0, RECENT_COUNT);
 
   return (
-    <section className="min-w-0 rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900">
+    <section className="min-w-0 rounded-container bg-gray-100 p-6 dark:bg-zinc-900">
       <h2 className="mb-5 text-lg font-bold text-gray-700 dark:text-gray-200">
         최근 댓글
       </h2>

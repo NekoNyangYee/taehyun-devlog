@@ -34,7 +34,7 @@ export function BookmarkCard({
   onBookmarkToggle,
 }: BookmarkCardProps) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg dark:hover:border-white/20">
+    <article className="group flex h-full flex-col overflow-hidden rounded-container border border-gray-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg dark:hover:border-white/20">
       <Link
         href={`/articles/${encodeURIComponent(categorySlug)}/${post.slug}`}
         className="relative h-40 w-full bg-gray-100 dark:bg-zinc-800"

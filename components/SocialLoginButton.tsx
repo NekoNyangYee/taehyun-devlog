@@ -30,11 +30,11 @@ export function SocialLoginButton({
 
   return (
     <button
-      className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border px-4 text-[15px] font-semibold transition-colors duration-200 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 ${config.className}`}
+      className={`relative flex h-12 w-full items-center justify-center rounded-[12px] border px-4 text-[15px] font-semibold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 ${config.className}`}
       onClick={onClick}
       disabled={disabled}
     >
-      <Image src={config.logo} alt={provider} width={20} height={20} />
+      <Image src={config.logo} className="absolute left-4" alt="" width={20} height={20} />
       {config.label}
     </button>
   );

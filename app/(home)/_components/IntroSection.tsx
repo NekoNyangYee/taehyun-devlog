@@ -34,7 +34,7 @@ export function IntroSection() {
   }, [posts]);
 
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl border border-gray-200/70 dark:border-white/10 bg-white/60 dark:bg-zinc-900/60 backdrop-blur-sm shadow-sm">
+    <section className="relative w-full overflow-hidden rounded-container border border-gray-200/70 dark:border-white/10 bg-white/60 dark:bg-zinc-900/60 backdrop-blur-sm shadow-sm">
       <div className="grid gap-8 px-6 py-10 md:grid-cols-[1.4fr_1fr] md:gap-12 md:px-10 md:py-14">
         {/* Left — 인사 + 태그 + CTA */}
         <div className="flex flex-col gap-6">
@@ -101,7 +101,7 @@ export function IntroSection() {
 
         {/* Right — 프로필 카드 */}
         <div className="relative flex items-center justify-center">
-          <div className="relative w-full max-w-md rounded-3xl border border-gray-200 dark:border-white/10 bg-gradient-to-br from-white to-gray-50 dark:from-zinc-900 dark:to-zinc-800 p-6 shadow-md">
+          <div className="relative w-full max-w-md rounded-container border border-gray-200 dark:border-white/10 bg-gradient-to-br from-white to-gray-50 dark:from-zinc-900 dark:to-zinc-800 p-6 shadow-md">
             <div className="flex items-center gap-2 mb-5">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -113,7 +113,7 @@ export function IntroSection() {
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="relative h-20 w-20 overflow-hidden rounded-2xl ring-2 ring-gray-200 dark:ring-white/10 shrink-0">
+              <div className="relative h-20 w-20 overflow-hidden rounded-container ring-2 ring-gray-200 dark:ring-white/10 shrink-0">
                 <Image
                   src="/profile.webp"
                   alt="태현 프로필"
@@ -161,7 +161,7 @@ function StatCard({
   icon: typeof BookOpenText;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/5 px-3 py-3 text-center">
+    <div className="rounded-container border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/5 px-3 py-3 text-center">
       <div className="flex items-center justify-center gap-1 mb-1 text-gray-500 dark:text-gray-400">
         <Icon size={12} />
         <span className="text-[10px] font-semibold tracking-[0.15em]">

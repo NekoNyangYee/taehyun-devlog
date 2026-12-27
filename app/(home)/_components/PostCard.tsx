@@ -31,7 +31,7 @@ export function PostCard({
     const isPopular = variant === "popular";
 
     return (
-        <article className="group h-full min-w-[300px] max-w-[300px] flex flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300 dark:hover:border-white/20 relative">
+        <article className="group h-full min-w-[300px] max-w-[300px] flex flex-col overflow-hidden rounded-container border border-gray-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300 dark:hover:border-white/20 relative">
                 {isPopular && (
                     <div className="absolute top-3 right-3 z-10 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white flex items-center gap-1">
                         <HeartIcon size={12} fill="currentColor" />

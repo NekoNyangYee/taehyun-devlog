@@ -208,7 +208,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
       />
       <div className="absolute bottom-3 left-1/2 top-20 w-full max-w-4xl -translate-x-1/2 px-3 sm:bottom-5 sm:top-24 sm:px-5">
         <div
-          className={`flex h-full max-h-[42rem] flex-col overflow-hidden rounded-[28px] bg-white shadow-2xl shadow-black/20 ring-1 ring-black/5 transition-all duration-300 dark:bg-zinc-950 dark:shadow-black/50 dark:ring-white/10 ${
+          className={`flex h-full max-h-[42rem] flex-col overflow-hidden rounded-container bg-white shadow-2xl shadow-black/20 ring-1 ring-black/5 transition-all duration-300 dark:bg-zinc-950 dark:shadow-black/50 dark:ring-white/10 ${
             isOpen
               ? "translate-y-0 opacity-100"
               : "-translate-y-2 opacity-0"
@@ -230,7 +230,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
               <X size={18} />
             </button>
           </div>
-          <div className="mx-6 mb-5 mt-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-gray-100 px-5 dark:bg-white/[0.07] sm:mx-8">
+          <div className="mx-6 mb-5 mt-3 flex h-12 sm:h-14 shrink-0 items-center gap-3 rounded-container bg-gray-100 px-4 transition-shadow focus-within:ring-2 focus-within:ring-blue-500/60 dark:bg-white/[0.07] sm:mx-8">
             <Search size={20} className="shrink-0 text-gray-500 dark:text-gray-400" />
             <input
               type="text"
@@ -248,7 +248,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
 
           <div
             id="search-results-container"
-            className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 scrollbar-hide sm:px-8 sm:pb-8"
+            className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 content-scrollbar sm:px-8 sm:pb-8"
           >
             {!hasKeyword && (
               <div className="flex h-full min-h-0 flex-col items-center justify-center px-6 py-12 text-center">

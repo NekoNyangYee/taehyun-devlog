@@ -70,7 +70,7 @@ export function CategoryFilterPanel({
 
   return (
     <>
-      <details className="group overflow-hidden rounded-2xl bg-gray-100 dark:bg-zinc-900 lg:hidden">
+      <details className="group overflow-hidden rounded-container bg-gray-100 dark:bg-zinc-900 lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
           <span className="text-base font-bold text-gray-800 dark:text-gray-100">
             카테고리
@@ -101,7 +101,7 @@ export function CategoryFilterPanel({
         </div>
       </details>
 
-      <section className="hidden rounded-3xl bg-gray-100 p-6 dark:bg-zinc-900 lg:block">
+      <section className="hidden rounded-container bg-gray-100 p-6 dark:bg-zinc-900 lg:block">
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
             카테고리

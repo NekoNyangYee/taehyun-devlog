@@ -46,20 +46,20 @@ export function CategoryGrid({ categories, counts = {} }: CategoryGridProps) {
           )}
         </div>
 
-        <CarouselContent className="-ml-5">
+        <CarouselContent className="-ml-3 sm:-ml-5">
           {sortedCategories.map((category) => {
             const count = counts[category.id] ?? 0;
 
             return (
               <CarouselItem
                 key={category.id}
-                className="pl-5 sm:basis-1/2 xl:basis-1/4"
+                className="basis-1/2 pl-3 sm:basis-1/3 sm:pl-5 xl:basis-1/4"
               >
                 <Link
                   href={`/articles?category=${category.id}`}
-                  className="group flex h-full min-h-[27rem] flex-col rounded-3xl bg-gray-100 p-5 dark:bg-zinc-900"
+                  className="group flex h-full flex-col rounded-container bg-gray-100 p-3 sm:p-4 xl:p-5 dark:bg-zinc-900"
                 >
-                  <span className="relative aspect-square w-full overflow-hidden rounded-2xl bg-gray-200 dark:bg-zinc-800">
+                  <span className="relative aspect-square w-full overflow-hidden rounded-container bg-gray-200 dark:bg-zinc-800">
                     {category.thumbnail ? (
                       <Image
                         src={category.thumbnail}
@@ -67,7 +67,7 @@ export function CategoryGrid({ categories, counts = {} }: CategoryGridProps) {
                         fill
                         quality={65}
                         className="object-cover"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 280px"
+                        sizes="(max-width: 639px) 50vw, (max-width: 1279px) 33vw, 280px"
                       />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center text-gray-400 dark:text-gray-600">
@@ -76,10 +76,10 @@ export function CategoryGrid({ categories, counts = {} }: CategoryGridProps) {
                     )}
                   </span>
 
-                  <span className="mt-5 line-clamp-2 text-xl font-bold leading-snug tracking-[-0.02em] text-gray-950 transition-colors group-hover:text-[#3182f6] dark:text-white dark:group-hover:text-blue-300">
+                  <span className="mt-3 line-clamp-2 break-words text-base sm:mt-5 sm:text-xl font-bold leading-snug tracking-[-0.02em] text-gray-950 transition-colors group-hover:text-[#3182f6] dark:text-white dark:group-hover:text-blue-300">
                     {category.name}
                   </span>
-                  <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+                  <span className="mb-3 mt-2 line-clamp-3 break-words text-xs sm:text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                     {category.name} 주제로 작성한 기술 아티클을 모았습니다.
                   </span>
                   <span className="mt-auto self-start rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-500 dark:bg-zinc-800 dark:text-gray-300">

@@ -104,7 +104,7 @@ export default function MobileNavBar({
           </div>
 
           {isClient && session && (
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-white/[0.06]">
+            <div className="mt-5 flex items-center gap-3 rounded-container bg-gray-50 px-4 py-3 dark:bg-white/[0.06]">
               <Link
                 href="/bookmarks"
                 onClick={onClose}

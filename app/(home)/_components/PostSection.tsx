@@ -68,7 +68,7 @@ export function PostSection({
       </div>
 
       {posts.length === 0 ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 dark:border-white/15 bg-white dark:bg-zinc-900">
+        <div className="flex h-64 items-center justify-center rounded-container border-2 border-dashed border-gray-300 dark:border-white/15 bg-white dark:bg-zinc-900">
           <p className="text-lg font-semibold text-metricsText">
             아티클이 없습니다.
           </p>

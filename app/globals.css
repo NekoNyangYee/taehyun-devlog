@@ -138,7 +138,7 @@ pre code.hljs {
   margin: 20px auto;
   max-width: 100%;
   height: auto;
-  border-radius: 1rem;
+  border-radius: var(--radius-container);
 }
 
 h1 {
@@ -253,7 +253,7 @@ blockquote {
   padding: 1.5rem 1.75rem 1.5rem 4rem;
   overflow: hidden;
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--radius-container);
   background: #f3f4f6;
   color: #374151;
 }
@@ -307,7 +307,7 @@ blockquote {
   margin: 1.75rem 0;
   overflow: hidden;
   border: 1px solid var(--code-border);
-  border-radius: 16px;
+  border-radius: var(--radius-container);
   background: var(--code-bg);
   box-shadow: none;
 }
@@ -706,6 +706,43 @@ html.theme-transitioning body {
 
 /* 스크롤바 숨김 */
 @layer utilities {
+  .content-scrollbar {
+    --scroll-thumb: #94a3b8;
+    --scroll-hover: #64748b;
+    --scroll-track: #f1f5f9;
+  }
+
+  .dark .content-scrollbar {
+    --scroll-thumb: #71717a;
+    --scroll-hover: #a1a1aa;
+    --scroll-track: #27272a;
+  }
+
+  .content-scrollbar::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .content-scrollbar::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+    border-radius: 9999px;
+  }
+
+  .content-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 9999px;
+  }
+
+  .content-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-hover);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .content-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+  }
+
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
