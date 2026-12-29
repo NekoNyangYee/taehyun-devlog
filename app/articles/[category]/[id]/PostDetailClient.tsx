@@ -5,6 +5,7 @@ import { useIsClient } from "@components/lib/hooks/useIsClient";
 import type { Category } from "@components/types/category";
 import { PostState } from "@components/types/post";
 import { useParams, useRouter } from "next/navigation";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import Link from "next/link";
 import {
@@ -52,6 +53,7 @@ import {
 import { useToggleLike } from "@components/queries/postMutations";
 import { useCommentMutations } from "@components/queries/commentMutations";
 import { useMyProfile } from "@components/queries/profileQueries";
+import { useReading } from "@components/components/Activity";
 import MobileTOC from "@components/components/MobileTOC";
 import { useLoginModalStore } from "@components/store/loginModalStore";
 import { motion } from "framer-motion";
@@ -401,7 +403,7 @@ function RenderedContent({ html }: { html: string }) {
 
 export default function PostDetailClient({ initialPost, initialCategories }: { initialPost: PostState; initialCategories: Category[] }) {
   const mounted = useIsClient();
-  const { session } = useSessionStore();
+  const { session, isLoading: sessionLoading } = useSessionStore();
   const router = useRouter();
   const params = useParams();
   const { id, category: urlCategory } = params;
@@ -450,6 +452,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
   });
 
   const post = postDetailQuery.data;
+  useReading(sessionLoading ? undefined : post?.id, post?.title, userId);
   const publicComments = useQuery({
     queryKey: commentsQueryKey(post.id),
     queryFn: () => fetchCommentsQueryFn(post.id),
@@ -911,6 +914,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
             <CalendarRangeIcon size={16} />
             {formatDate(post.created_at)}
           </span>
+          <ReadingTime minutes={post.reading_time_minutes} />
         </div>
       </header>
 
@@ -920,7 +924,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           <div className="w-full break-words whitespace-pre-wrap">
       <div>
       <div className="flex flex-col-reverse gap-10 lg:flex-row lg:items-start xl:gap-14">
-        <article className="min-w-0 flex-1 py-4 lg:py-0">
+        <article id="reading-body" className="min-w-0 flex-1 py-4 lg:py-0">
           <RenderedContent html={updatedContent || post?.contents || ""} />
         </article>
         {headingGroups.length > 0 && (
@@ -1189,7 +1193,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           .filter(comment => !comments.some(parent => parent.id === comment.parent_id))
           .map((comment) => (
             <div
-              key={comment.id}
+              key={comment.id} id={`comment-${comment.id}`}
               className={cn(
                 "mt-6 flex flex-col overflow-hidden rounded-container bg-gray-50 dark:bg-white/[0.04]",
                 session &&
@@ -1281,7 +1285,7 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
                   .filter((reply) => reply.parent_id === comment.id)
                   .map((reply) => (
                     <div
-                      key={reply.id}
+                      key={reply.id} id={`comment-${reply.id}`}
                       className={cn(
                         "relative",
                         session &&

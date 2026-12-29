@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Heart } from "lucide-react";
 import { Category } from "@components/types/category";
 import { PostStateWithoutContents } from "@components/types/post";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { lowerURL } from "@components/lib/util/lowerURL";
 
@@ -50,11 +51,12 @@ export function RelatedPosts({ post, posts, category }: RelatedPostsProps) {
               <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-950 dark:text-gray-100">
                 {item.title}
               </h3>
-              <div className="mt-auto flex items-center justify-between gap-3 text-xs text-metricsText">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-metricsText">
                 <span className="flex items-center gap-1.5">
                   <CalendarDays size={14} aria-hidden="true" />
                   {formatDate(item.created_at)}
                 </span>
+                <ReadingTime minutes={item.reading_time_minutes} />
                 <span className="flex items-center gap-1.5" aria-label={`좋아요 ${item.like_count ?? 0}개`}>
                   <Heart size={14} aria-hidden="true" />
                   {item.like_count ?? 0}

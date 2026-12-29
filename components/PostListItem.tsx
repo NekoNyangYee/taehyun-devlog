@@ -1,3 +1,4 @@
+import { Highlight, Match } from "./SearchTools";
 import Link from "next/link";
 import {
   BookmarkIcon,
@@ -8,11 +9,13 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@components/lib/utils";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { PostStateWithoutContents } from "@components/types/post";
 import { CategoryLabel } from "./CategoryLabel";
 
 interface PostListItemProps {
+  searchTerm?:string;
   post: PostStateWithoutContents;
   categoryName: string;
   categorySlug: string;
@@ -25,6 +28,7 @@ interface PostListItemProps {
 }
 
 export function PostListItem({
+  searchTerm,
   post,
   categoryName,
   categorySlug,
@@ -64,8 +68,9 @@ export function PostListItem({
               isCompact ? "text-base sm:text-lg" : "text-xl sm:text-2xl",
             )}
           >
-            {post.title}
+            {searchTerm?<Highlight term={searchTerm} text={post.title}/>:post.title}
           </h3>
+          {searchTerm&&<Match post={post} term={searchTerm}/>}
 
         </div>
 
@@ -95,7 +100,7 @@ export function PostListItem({
 
         <div
           className={cn(
-            "col-span-2 row-start-2 flex min-w-0 items-center justify-between text-metricsText sm:col-span-1 sm:col-start-1",
+            "col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-metricsText sm:col-span-1 sm:col-start-1",
             isCompact ? "text-xs" : "text-xs sm:mt-1 sm:text-sm",
           )}
         >
@@ -103,7 +108,8 @@ export function PostListItem({
             <CalendarDays className="shrink-0" size={15} />
             {formatDate(post.created_at)}
           </span>
-          <span className="ml-4 flex shrink-0 items-center gap-4">
+          <ReadingTime minutes={post.reading_time_minutes} />
+          <span className="ml-auto flex shrink-0 items-center gap-3">
             <span className="flex items-center gap-1.5">
               <HeartIcon size={15} />
               {post.like_count ?? 0}

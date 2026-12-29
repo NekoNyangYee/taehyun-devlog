@@ -13,6 +13,7 @@ import { PostStateWithoutContents } from "@components/types/post";
 import { Category } from "@components/types/category";
 import { CommentCountRow } from "@components/queries/commentQueries";
 import { lowerURL } from "@components/lib/util/lowerURL";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { CategoryLabel } from "@components/components/CategoryLabel";
 import {
@@ -151,6 +152,7 @@ export function FeaturedCarousel({
                         <CalendarDays size={15} />
                         {formatDate(post.created_at)}
                       </span>
+                      <ReadingTime minutes={post.reading_time_minutes} />
                       <span className="flex items-center gap-1.5">
                         <HeartIcon size={15} />
                         {post.like_count ?? 0}

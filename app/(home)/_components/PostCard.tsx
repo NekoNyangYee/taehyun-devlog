@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HeartIcon, MessageSquareTextIcon, Grid2X2Plus } from "lucide-react";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { PostStateWithoutContents } from "@components/types/post";
 import { CategoryLabel } from "@components/components/CategoryLabel";
@@ -70,7 +71,7 @@ export function PostCard({
                         </h3>
                     </Link>
 
-                    <p className="text-xs text-metricsText">{formatDate(post.created_at)}</p>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-metricsText">{formatDate(post.created_at)} <ReadingTime minutes={post.reading_time_minutes} /></p>
 
                     <div className="mt-auto flex items-center gap-4 pt-4 text-sm text-metricsText border-t border-gray-100 dark:border-white/10">
                         <span

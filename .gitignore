@@ -30,16 +30,22 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
 
 # vercel
 .vercel
-!.env.example
-!.env.development
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
 certificates
+
+# Local environment files, including examples and nested overrides
+.env*
+*.env
+*.env.*
+env
+env.*
+!env.py
+.direnv/
+.envrc

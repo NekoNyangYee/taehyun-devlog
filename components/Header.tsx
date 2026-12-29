@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import LogoIcon from "./icons/LogoIcon";
 import MobileNavBar from "./MobileNav";
 import ScrollProgressBar from "./ScrollProgressBar";
+import { Activity } from "./Activity";
 import SearchBar from "./SearchBar";
 import LoginModal from "./LoginModal";
 import ThemeToggle from "./ThemeToggle";
@@ -132,6 +133,7 @@ export default function Header() {
             </nav>
             <ThemeToggle />
             <SearchBar />
+            <Activity key={session?.user.id ?? "guest"} uid={session?.user.id} />
 
             {/* Session button (icon only) — 세션 hydration 완료 전까지는 자리만 차지하여 깜빡임 방지 */}
             <div className="hidden lg:block min-w-9 h-9">

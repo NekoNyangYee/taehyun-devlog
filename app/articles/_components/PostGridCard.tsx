@@ -4,6 +4,7 @@ import {
   HeartIcon,
   MessageSquareTextIcon,
 } from "lucide-react";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { cn } from "@components/lib/utils";
 import { PostStateWithoutContents } from "@components/types/post";
@@ -81,8 +82,8 @@ export function PostGridCard({
               {post.title}
             </h3>
           </Link>
-          <p className="text-sm text-metricsText">
-            {formatDate(post.created_at)}
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-metricsText">
+            {formatDate(post.created_at)} <ReadingTime minutes={post.reading_time_minutes} />
           </p>
 
           <div className="mt-auto flex items-center gap-4 pt-3 text-sm text-metricsText">

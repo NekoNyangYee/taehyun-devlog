@@ -12,6 +12,7 @@ import { Category } from "@components/types/category";
 import { CommentCountRow } from "@components/queries/commentQueries";
 import { lowerURL } from "@components/lib/util/lowerURL";
 import { CategoryLabel } from "@components/components/CategoryLabel";
+import { ReadingTime } from "@components/components/ReadingTime";
 import { formatDate } from "@components/lib/util/dayjs";
 import { cn } from "@components/lib/utils";
 
@@ -100,7 +101,7 @@ export function ArticleList({
 
                   <div
                     className={cn(
-                      "row-start-2 flex min-w-0 items-center justify-between text-xs text-metricsText sm:mt-1 sm:text-sm",
+                      "row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-metricsText sm:mt-1 sm:text-sm",
                       thumbnailUrl
                         ? "col-span-2 sm:col-span-1 sm:col-start-1"
                         : "col-start-1",
@@ -110,7 +111,8 @@ export function ArticleList({
                       <CalendarDays className="shrink-0" size={15} />
                       {formatDate(post.created_at)}
                     </span>
-                    <span className="ml-4 flex shrink-0 items-center gap-4">
+                    <ReadingTime minutes={post.reading_time_minutes} />
+                    <span className="ml-auto flex shrink-0 items-center gap-3">
                       <span className="flex items-center gap-1.5">
                         <HeartIcon size={15} />
                         {post.like_count ?? 0}

@@ -22,6 +22,7 @@ import {
 } from "@components/queries/commentQueries";
 import { PostStateWithoutContents } from "@components/types/post";
 import { lowerURL } from "@components/lib/util/lowerURL";
+import { Filters, useRecent } from "./SearchTools";
 import { PostListItem } from "./PostListItem";
 
 export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
@@ -36,10 +37,24 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
   const userId = session?.user?.id;
   const normalizedKeyword = keyword.trim().toLowerCase();
 
-  const { data: posts = [] } = useQuery({
-    queryKey: [...postsQueryKey, "search", normalizedKeyword],
-    queryFn: () => searchPosts(normalizedKeyword),
-    enabled: isVisible && !!normalizedKeyword,
+  const {recent,remember}=useRecent(userId);
+  const [categoryId,setCategoryId]=useState("");
+  const [term,setTerm]=useState("");
+  useEffect(()=>{
+    const t=setTimeout(()=>setTerm(normalizedKeyword),220);
+    return ()=>clearTimeout(t);
+  },[normalizedKeyword]);
+  useEffect(()=>{
+    function open(e:KeyboardEvent){
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setIsVisible(true)}
+    }
+    window.addEventListener("keydown",open);
+    return ()=>window.removeEventListener("keydown",open);
+  },[]);
+  const { data: posts = [],isFetching,isError } = useQuery({
+    queryKey: [...postsQueryKey, "search", term],
+    queryFn: () => searchPosts(term),
+    enabled: isVisible && !!term,
   });
 
   const { data: categories = [] } = useQuery({
@@ -65,8 +80,9 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
     [bookmarks, posts]
   );
 
-  const filteredPosts = posts;
-  const filteredBookmarkedPosts = bookmarkedPosts;
+  const matchesCategory=(p:PostStateWithoutContents)=>!categoryId||String(p.category_id)===categoryId;
+  const filteredPosts = posts.filter(matchesCategory);
+  const filteredBookmarkedPosts = bookmarkedPosts.filter(matchesCategory);
 
   const getCategory = (post: PostStateWithoutContents) =>
     categories.find((cat) => cat.id === post.category_id);
@@ -136,10 +152,10 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
     return (
       <div
         key={`${variant}-${post.id}`}
-        onClick={handleClose}
+        onClick={()=>{remember(keyword.trim());handleClose()}}
       >
         <PostListItem
-          post={post}
+          post={post} searchTerm={term}
           categoryName={category?.name || "미분류"}
           categorySlug={lowerURL(category?.name || "uncategorized")}
           thumbnailUrl={category?.thumbnail}
@@ -246,6 +262,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
             />
           </div>
 
+          <Filters categories={categories} value={categoryId} select={setCategoryId} recent={recent} choose={setKeyword} clear={()=>remember("")}/>
           <div
             id="search-results-container"
             className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 content-scrollbar sm:px-8 sm:pb-8"
@@ -266,12 +283,13 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
                   궁금한 아티클을 찾아보세요.
                 </p>
                 <p className="mt-1 text-sm text-center text-gray-500 dark:text-gray-400">
-                  제목을 입력하면 관련 아티클과 북마크를 함께 확인할 수 있어요.
+                  제목, 본문, 코드, #태그를 검색하면 관련 아티클과 북마크를 함께 확인할 수 있어요.
                 </p>
               </div>
             )}
 
-            {hasKeyword && !hasResults && (
+            {hasKeyword && (term!==normalizedKeyword||isFetching||isError) && <p className="py-6 text-center">{isError?"검색에 실패했습니다.":"검색 중…"}</p>}
+            {hasKeyword && term===normalizedKeyword && !isFetching && !isError && !hasResults && (
               <div className="flex h-full min-h-0 flex-col items-center justify-center px-6 py-12 text-center">
                 <Image
                   src="/search.webp"
@@ -291,7 +309,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
               </div>
             )}
 
-            {hasKeyword &&
+            {hasKeyword && term===normalizedKeyword &&
               hasResults &&
               renderSection({
                 title: "아티클",
@@ -306,7 +324,7 @@ export default function SearchBar({ isLight = false }: { isLight?: boolean }) {
                 hideHeader: true,
               })}
 
-            {hasKeyword &&
+            {hasKeyword && term===normalizedKeyword &&
               hasResults &&
               session &&
               renderSection({

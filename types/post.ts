@@ -1,6 +1,9 @@
 export interface PostState {
   id: number;
   slug: string;
+  tags?: string[];
+  excerpt?: string | null;
+  reading_time_minutes?: number;
   title: string;
   contents: string;
   author_name: string | null;
