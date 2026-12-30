@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity } from "./Activity";
+import PageLinks from "./PageLinks";
 import { useAppAlertDialog } from "./AppAlertDialogProvider";
 import { useMyProfile } from "@components/queries/profileQueries";
 
@@ -11,12 +11,6 @@ import { supabase } from "@components/lib/supabaseClient";
 import { useSessionStore } from "@components/store/sessionStore";
 import { useIsClient } from "@components/lib/hooks/useIsClient";
 import { createPortal } from "react-dom";
-
-const MOBILE_NAV_ITEMS = [
-  { href: "/articles", label: "Articles" },
-  { href: "/bookmarks", label: "Bookmarks" },
-  { href: "/profile", label: "About" },
-];
 
 export default function MobileNavBar({
   isOpen,
@@ -91,26 +85,12 @@ export default function MobileNavBar({
         <div className="min-h-0 max-h-[calc(100dvh-65px)] overflow-y-auto">
           <div className="py-5 sm:py-6">
           <div className="flex flex-col">
-            {MOBILE_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className="py-3 text-base font-semibold text-gray-900 transition-colors hover:text-blue-500 dark:text-gray-100 dark:hover:text-blue-400"
-              >
-                {item.label}
-              </Link>
-            ))}
-
+            <PageLinks onClose={onClose} />
           </div>
-
-          {isClient && (
-            <Activity key={session?.user.id ?? "guest"} uid={session?.user.id} onNavigate={onClose} />
-          )}
           {isClient && session && (
             <div className="mt-5 flex items-center gap-3 rounded-container bg-gray-50 px-4 py-3 dark:bg-white/[0.06]">
               <Link
-                href="/bookmarks"
+                href="/mypage"
                 onClick={onClose}
                 className="flex min-w-0 flex-1 items-center gap-3"
               >
@@ -124,7 +104,7 @@ export default function MobileNavBar({
                     {profile.data?.nickname || session.user.user_metadata?.name || "사용자"}
                   </p>
                   <p className="truncate text-xs text-metricsText">
-                    {session.user.email}
+                    마이페이지 →
                   </p>
             {profile.error && <p role="status" className="text-xs text-metricsText">{profile.error.message}</p>}
                 </div>

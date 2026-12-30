@@ -14,28 +14,28 @@ interface RecentCommentsProps {
   categories: Category[];
 }
 
-const RECENT_COUNT = 5;
-
 export function RecentComments({
   comments,
   posts,
   categories,
 }: RecentCommentsProps) {
-  const recent = comments.slice(0, RECENT_COUNT);
-
   return (
     <section className="min-w-0 rounded-container bg-gray-100 p-6 dark:bg-zinc-900">
       <h2 className="mb-5 text-lg font-bold text-gray-700 dark:text-gray-200">
         최근 댓글
       </h2>
 
-      {recent.length === 0 ? (
+      {comments.length === 0 ? (
         <div className="flex min-h-24 items-center justify-center px-4 text-center text-sm text-metricsText">
           아직 표시할 댓글이 없습니다.
         </div>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {recent.map((comment) => {
+        <ul
+          aria-label="최근 댓글 목록"
+          tabIndex={0}
+          className="content-scrollbar m-0 flex max-h-[clamp(10rem,calc(50dvh-9.75rem),20rem)] list-none flex-col gap-3 overflow-y-auto p-0 pr-2 [&>li]:shrink-0"
+        >
+          {comments.map((comment) => {
             const post = posts.find((p) => p.id === comment.post_id);
             const category = post
               ? categories.find((cat) => cat.id === post.category_id)

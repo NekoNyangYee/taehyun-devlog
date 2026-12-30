@@ -3,7 +3,8 @@
 import { useMyProfile } from "@components/queries/profileQueries";
 
 import type { Session } from "@supabase/supabase-js";
-import { BookmarkIcon, LogOutIcon } from "lucide-react";
+import { useUnreadCount } from "./Activity";
+import { UserRound, Bell, BookmarkIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,11 +19,20 @@ export default function HeaderProfileMenu({
 }: HeaderProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const unread = useUnreadCount(session.user.id);
   const profile = useMyProfile(session.user.id);
   const metadata = session.user.user_metadata;
-  const avatarUrl = profile.data?.profile_image || metadata.avatar_url || metadata.picture || "/default.png";
+  const avatarUrl =
+    profile.data?.profile_image ||
+    metadata.avatar_url ||
+    metadata.picture ||
+    "/default.png";
   const displayName =
-    profile.data?.nickname || metadata.full_name || metadata.name || session.user.email || "사용자";
+    profile.data?.nickname ||
+    metadata.full_name ||
+    metadata.name ||
+    session.user.email ||
+    "사용자";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,8 +62,14 @@ export default function HeaderProfileMenu({
         aria-label="프로필 메뉴"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex h-9 items-center rounded-lg p-0.5 text-gray-600 transition-colors hover:bg-white/50 dark:text-gray-300 dark:hover:bg-white/10"
+        className="relative flex h-9 items-center rounded-lg p-0.5 text-gray-600 transition-colors hover:bg-white/50 dark:text-gray-300 dark:hover:bg-white/10"
       >
+        {unread > 0 && (
+          <span
+            aria-label="새 알림"
+            className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-blue-500 ring-2 ring-white dark:ring-zinc-950"
+          />
+        )}
         <img
           src={avatarUrl}
           alt=""
@@ -73,12 +89,34 @@ export default function HeaderProfileMenu({
             <p className="mt-0.5 truncate text-xs text-metricsText">
               {session.user.email}
             </p>
-            {profile.error && <p role="status" className="text-xs text-metricsText">{profile.error.message}</p>}
+            {profile.error && (
+              <p role="status" className="text-xs text-metricsText">
+                {profile.error.message}
+              </p>
+            )}
           </div>
 
           <div className="p-1.5">
             <Link
-              href="/bookmarks"
+              role="menuitem"
+              href="/mypage"
+              onClick={() => setIsOpen(false)}
+              className="flex h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10"
+            >
+              <UserRound size={17} />
+              마이페이지
+            </Link>
+            <Link
+              role="menuitem"
+              href="/mypage?tab=notifications"
+              onClick={() => setIsOpen(false)}
+              className="flex h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10"
+            >
+              <Bell size={17} />
+              알림 {unread || ""}
+            </Link>
+            <Link
+              href="/mypage?tab=bookmarks"
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="flex h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-950 dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white"

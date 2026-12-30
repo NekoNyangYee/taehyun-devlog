@@ -90,9 +90,9 @@ export default function BookmarkContent() {
           className="h-auto w-40 sm:w-48"
           sizes="(max-width: 640px) 160px, 192px"
         />
-        <h1 className="mt-5 text-2xl font-semibold text-gray-950 dark:text-gray-50">
+        <h2 className="mt-5 text-2xl font-semibold text-gray-950 dark:text-gray-50">
           아직 저장해 둔 아티클이 없어요
-        </h1>
+        </h2>
         <p className="mt-2 max-w-md text-sm leading-6 text-metricsText">
           마음에 드는 아티클을 북마크해 두면 언제든 편하게 다시 읽어볼 수
           있어요.
@@ -103,19 +103,10 @@ export default function BookmarkContent() {
 
   return (
     <div className="my-6 flex w-full flex-1 flex-col md:my-8">
-      <header className="mb-8 pt-8 sm:pt-12">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="text-4xl font-bold tracking-[-0.03em] text-gray-950 dark:text-white">
-            Bookmarks
-          </h1>
-          <span className="text-lg font-semibold text-gray-400 dark:text-gray-500">
-            ({filteredAndSortedPosts.length})
-          </span>
-        </div>
-      </header>
+      <p className="mb-5 text-sm text-metricsText">저장한 글 {filteredAndSortedPosts.length}개</p>
 
-      <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:gap-12">
-        <section className="order-2 min-w-0 lg:order-1 lg:col-start-1 lg:row-start-1">
+      <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-8">
+        <section className="order-2 min-w-0 xl:order-1 xl:col-start-1 xl:row-start-1">
           {filteredAndSortedPosts.length > 0 ? (
             <div className="flex flex-col gap-10">
               {filteredAndSortedPosts.map((post) => {
@@ -154,7 +145,7 @@ export default function BookmarkContent() {
           )}
         </section>
 
-        <aside className="order-1 min-w-0 lg:order-2 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
+        <aside className="order-1 min-w-0 xl:order-2 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-24">
           <CategoryFilterPanel
             options={categoryOptions.map((category) => ({
               value: String(category.id),

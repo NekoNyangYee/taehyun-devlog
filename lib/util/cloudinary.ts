@@ -1,4 +1,7 @@
-export async function uploadImageToCloudinary(file: File): Promise<{
+export async function uploadImageToCloudinary(
+  file: File,
+  purpose: "banner" | "avatar" = "banner",
+): Promise<{
   url: string;
   bytes: number;
   filename: string;
@@ -13,7 +16,10 @@ export async function uploadImageToCloudinary(file: File): Promise<{
   const formData = new FormData();
   formData.append("file", file);
   formData.append("upload_preset", uploadPreset);
-  formData.append("folder", "blog-banner");
+  formData.append(
+    "folder",
+    purpose === "avatar" ? "blog-avatar" : "blog-banner",
+  );
 
   try {
     const response = await fetch(
@@ -31,7 +37,9 @@ export async function uploadImageToCloudinary(file: File): Promise<{
     const data = await response.json();
     const optimizedUrl = data.secure_url.replace(
       "/upload/",
-      "/upload/f_webp,q_auto,w_800/",
+      purpose === "avatar"
+        ? "/upload/c_fill,g_center,w_512,h_512,f_webp,q_auto/"
+        : "/upload/f_webp,q_auto,w_800/",
     );
 
     return {

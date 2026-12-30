@@ -23,7 +23,6 @@ import {
   SendIcon,
   Share2Icon,
   Trash2Icon,
-  XIcon,
 } from "lucide-react";
 import { Button } from "@components/components/ui/button";
 import { useSessionStore } from "@components/store/sessionStore";
@@ -58,6 +57,7 @@ import MobileTOC from "@components/components/MobileTOC";
 import { useLoginModalStore } from "@components/store/loginModalStore";
 import { motion } from "framer-motion";
 import { CategoryLabel } from "@components/components/CategoryLabel";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@components/components/ui/dialog";
 import { useAppAlertDialog } from "@components/components/AppAlertDialogProvider";
 import { RelatedPosts } from "./RelatedPosts";
 
@@ -1405,30 +1405,12 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
           </div>
         </div>
       </div>
-      {isShareModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
-          onClick={() => setIsShareModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-container border border-gray-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-zinc-950"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-semibold text-gray-950 dark:text-gray-50">
-                아티클 공유
-              </h2>
-              <button
-                onClick={() => setIsShareModalOpen(false)}
-                className="rounded-full p-1.5 text-metricsText transition hover:bg-gray-100 dark:hover:bg-white/10"
-                aria-label="닫기"
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-            <p className="mt-2 text-sm text-metricsText">
-              아래 링크를 복사해서 아티클을 공유할 수 있습니다.
-            </p>
+      <Dialog open={isShareModalOpen} onOpenChange={setIsShareModalOpen}>
+        <DialogContent className="max-w-md p-6">
+          <DialogTitle className="pr-9 text-xl font-bold tracking-tight">아티클 공유</DialogTitle>
+          <DialogDescription className="mt-3 text-[15px] leading-6 text-neutral-800 dark:text-zinc-300">
+            아래 링크를 복사해서 아티클을 공유할 수 있습니다.
+          </DialogDescription>
             <div className="mt-4 flex min-w-0 items-center gap-2 rounded-container border border-gray-200 bg-gray-50 p-2 dark:border-white/10 dark:bg-white/5">
               <input
                 readOnly
@@ -1443,9 +1425,8 @@ export default function PostDetailClient({ initialPost, initialCategories }: { i
                 {copyState === "copied" ? "복사됨" : "복사"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 }

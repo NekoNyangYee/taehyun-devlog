@@ -3,6 +3,7 @@ import { blogApi } from "@components/lib/blogApi";
 
 interface Profile {
   id: string;
+  bio: string | null;
   nickname: string | null;
   profile_image: string | null;
   profile_banner: string | null;

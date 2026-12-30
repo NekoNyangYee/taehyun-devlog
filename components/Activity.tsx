@@ -1,21 +1,9 @@
 "use client";
-import styles from "./Activity.module.css";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useSyncExternalStore,
-  useRef,
-  useState,
-} from "react";
-import {
-  Bell,
-  History,
-  Settings2,
-  ArrowLeft,
-  BookOpen,
-  CloudOff,
-} from "lucide-react";
+import { useAppAlertDialog } from "@components/components/AppAlertDialogProvider";
+import { useSessionStore } from "@components/store/sessionStore";
+
+import { useEffect, useSyncExternalStore, useState } from "react";
+import { Bell, Settings2, Search, BookOpen, CloudOff } from "lucide-react";
 import { Switch } from "./ui/switch";
 import Link from "next/link";
 import { blogApi } from "@components/lib/blogApi";
@@ -27,7 +15,7 @@ async function request<T>(
 ) {
   return (await blogApi<{ data: T }>(path, { userId: uid, method, body })).data;
 }
-function href(v: Entry) {
+export function href(v: Entry) {
   return (
     "/articles/" +
     encodeURIComponent((v.category || "uncategorized").toLowerCase()) +
@@ -110,7 +98,7 @@ async function loadActivity(uid: string, force = false) {
     });
   }
 }
-function useActivity(uid?: string) {
+export function useActivity(uid?: string) {
   const state = useSyncExternalStore(
     subscribeActivity,
     () => (uid && owner === uid ? snapshot : initial),
@@ -172,6 +160,8 @@ function ActivitySkeleton() {
   );
 }
 
+export const trackingKey = (uid?: string) =>
+  "blog:reading:disabled:" + (uid ?? "guest");
 const guestKey = "blog:guest:history";
 function localVisits(): Visit[] {
   try {
@@ -191,6 +181,11 @@ export function useReading(
   useEffect(() => {
     const article = document.getElementById("reading-body");
     if (!article || !id || !title) return;
+    try {
+      if (localStorage.getItem(trackingKey(uid)) === "1") return;
+    } catch {
+      return;
+    }
     const pane = article.closest<HTMLElement>("[data-reading-scroll]");
     const target = pane ?? window;
     const resume = Number(new URLSearchParams(location.search).get("resume"));
@@ -212,6 +207,11 @@ export function useReading(
     let cleared = false;
     let timer: number;
     const save = () => {
+      try {
+        if (localStorage.getItem(trackingKey(uid)) === "1") return;
+      } catch {
+        return;
+      }
       if (cleared || !article.isConnected) return;
       const progress = distance()
         ? Math.min(
@@ -230,6 +230,7 @@ export function useReading(
             );
             if (!previous) {
               updated = 0;
+              void loadActivity(uid);
               return;
             }
             patchActivity(uid, (old) => ({
@@ -285,32 +286,57 @@ export function useReading(
   }, [id, title, uid]);
 }
 
-const desktopQuery = "(min-width: 1024px)";
-function subscribeScreen(update: () => void) {
-  const media = window.matchMedia(desktopQuery);
-  media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
+export function useUnreadCount(uid?: string) {
+  return useActivity(uid).data?.notices.filter((n) => !n.seen).length ?? 0;
 }
 
-type ActivityProps = { uid?: string; onNavigate?: () => void };
-export function Activity(props: ActivityProps) {
-  const desktop = useSyncExternalStore(
-    subscribeScreen,
-    () => window.matchMedia(desktopQuery).matches,
-    () => false,
+export function ActivityPage({
+  page,
+}: {
+  page: "history" | "notifications" | "settings";
+}) {
+  const { session, isLoading } = useSessionStore();
+  if (isLoading) return <ActivitySkeleton />;
+  const uid = session?.user.id;
+  return (
+    <ActivityContent key={page + (uid ?? "guest")} page={page} uid={uid} />
   );
-  if (desktop === Boolean(props.onNavigate)) return null;
-  return <ActivityContent {...props} />;
 }
 
-function ActivityContent({ uid, onNavigate }: ActivityProps) {
-  const mobile = Boolean(onNavigate);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+function period(date: string, today: Date) {
+  const value = new Date(date);
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const age = (day(today) - day(value)) / 86400000;
+  if (age <= 0) return "오늘";
+  if (age === 1) return "어제";
+  return age <= (today.getDay() + 6) % 7 ? "이번 주" : "이전 기록";
+}
+
+function ActivityContent({
+  uid,
+  page,
+}: {
+  uid?: string;
+  page: "history" | "notifications" | "settings";
+}) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("전체");
+  const [settings, setSettings] = useState(false);
   const { data, failed } = useActivity(uid);
   const [visits, setVisits] = useState<Visit[]>(() =>
-    mobile && !uid ? localVisits() : [],
+    page === "history" && !uid ? localVisits() : [],
   );
-  const [tab, setTab] = useState(mobile && uid ? "알림" : "최근 읽은 글");
+  const tab = page === "notifications" ? "알림" : "최근 읽은 글";
+  useEffect(() => {
+    if (page !== "history" || uid) return;
+    const refresh = () => setVisits(localVisits());
+    window.addEventListener("storage", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [page, uid]);
   const [writeError, setWriteError] = useState(false);
   const error = failed || writeError;
   const [busy, setBusy] = useState(false);
@@ -346,57 +372,7 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
   }
   const items = uid ? (data?.history ?? []) : visits;
   const unread = data?.notices.filter((n) => !n.seen).length ?? 0;
-  const [open, setOpen] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
-  const panelId = useId();
-  const close = () => {
-    setOpen(false);
-    onNavigate?.();
-  };
-  useLayoutEffect(() => {
-    panel.current?.toggleAttribute("inert", !open);
-    if (!open) return;
-    const align = () => {
-      const base = wrapper.current?.getBoundingClientRect();
-      const anchor = trigger.current?.getBoundingClientRect();
-      const menu = panel.current;
-      if (!base || !anchor || !menu) return;
-      const left = Math.max(
-        12,
-        Math.min(
-          anchor.right - menu.offsetWidth,
-          document.documentElement.clientWidth - menu.offsetWidth - 12,
-        ),
-      );
-      menu.style.left = left - base.left + "px";
-      menu.style.maxHeight =
-        Math.max(0, Math.min(480, window.innerHeight - base.bottom - 28)) +
-        "px";
-    };
-    align();
-    const outside = (e: Event) => {
-      if (!wrapper.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    window.addEventListener("resize", align);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("resize", align);
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open, tab]);
+  const { showConfirm } = useAppAlertDialog();
   const status = (
     <>
       {error && (
@@ -426,6 +402,25 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
       {uid && !data && !error && <ActivitySkeleton />}
     </>
   );
+  const history = tab === "최근 읽은 글";
+  const today = new Date();
+  const heading = (date: string, previous?: string) => {
+    const group = period(date, today);
+    if (previous && period(previous, today) === group) return null;
+    return (
+      <h2 className="mb-2 mt-7 px-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
+        {group}
+      </h2>
+    );
+  };
+  const needle = query.trim().toLowerCase();
+  const matches = items.filter(
+    (v) =>
+      (v.title + " " + (v.category ?? "")).toLowerCase().includes(needle) &&
+      (filter === "전체" ||
+        (filter === "다 읽은 글" ? v.progress === 100 : v.progress < 100)),
+  );
+  const notices = data?.notices.filter((n) => filter === "전체" || !n.seen);
   const content = (tab: string) =>
     uid && !data ? null : (
       <>
@@ -440,44 +435,38 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
                 <button
                   disabled={busy}
                   className="font-medium transition-colors hover:text-red-600 disabled:opacity-50"
-                  onClick={() => setConfirmClear(true)}
+                  onClick={async () => {
+                    if (
+                      await showConfirm({
+                        title: "읽은 기록을 삭제할까요?",
+                        description:
+                          "저장된 모든 읽기 기록이 삭제됩니다. 삭제 후에는 복구할 수 없어요.",
+                        confirmLabel: "삭제",
+                        variant: "destructive",
+                      })
+                    )
+                      void change("history");
+                  }}
                 >
                   기록 삭제
                 </button>
               )}
             </div>
-            {confirmClear && (
-              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-100 p-3 text-xs dark:bg-white/10">
-                <span>전체 기록을 삭제할까요?</span>
-                <div className="flex shrink-0 gap-3">
-                  <button onClick={() => setConfirmClear(false)}>취소</button>
-                  <button
-                    disabled={busy}
-                    className="font-medium text-red-600"
-                    onClick={() => {
-                      setConfirmClear(false);
-                      void change("history");
-                    }}
-                  >
-                    삭제
-                  </button>
-                </div>
-              </div>
-            )}
             {!items.length && (!uid || data) && <EmptyActivity history />}
-            {items
-              .slice(0, mobile && !expanded.history ? 3 : undefined)
-              .map((v) => (
+            {!!items.length && !matches.length && (
+              <p className="py-12 text-center">조건에 맞는 글이 없어요.</p>
+            )}
+            {matches.map((v, i) => (
+              <div key={v.post_id}>
+                {heading(v.visited, matches[i - 1]?.visited)}
                 <a
-                  onClick={close}
-                  key={v.post_id}
                   href={
                     (v.path ?? href(v)) +
                     (v.progress > 0 && v.progress < 100
                       ? "?resume=" + v.progress
                       : "")
                   }
-                  className="block rounded-md p-3 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10"
+                  className="mb-2 block rounded-xl border border-black/10 bg-white/60 p-5 transition hover:bg-gray-50 dark:border-white/10 dark:bg-white/[.03] dark:hover:bg-white/10"
                 >
                   <strong className="line-clamp-2 font-semibold tracking-tight">
                     {v.title}
@@ -490,17 +479,19 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
                   </div>
                   <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
                     <span>
+                      {v.category && v.category + " · "}
                       {new Date(v.visited).toLocaleDateString("ko-KR")}
                     </span>
                     {v.progress === 100 ? "읽음" : v.progress + "% · 이어 읽기"}
                   </div>
                 </a>
-              ))}
+              </div>
+            ))}
           </>
         )}
         {tab === "알림" && data && (
           <>
-            {!mobile && unread > 0 && (
+            {unread > 0 && (
               <button
                 className="mb-2 ml-auto block rounded-lg px-2 py-1 text-xs font-medium transition-colors hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-white/10"
                 disabled={busy || !unread}
@@ -510,17 +501,18 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
               </button>
             )}
             {!data.notices.length && <EmptyActivity />}
-            {data.notices
-              .slice(0, mobile && !expanded.notices ? 3 : undefined)
-              .map((n) => (
+            {!!data.notices.length && !notices?.length && (
+              <p className="py-12 text-center">읽지 않은 알림이 없어요.</p>
+            )}
+            {notices?.map((n, i) => (
+              <div key={n.id}>
+                {heading(n.created, notices[i - 1]?.created)}
                 <Link
-                  key={n.id}
-                  className="block rounded-md p-3 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10"
+                  className="mb-2 block rounded-xl border border-black/10 bg-white/60 p-5 transition hover:bg-gray-50 dark:border-white/10 dark:bg-white/[.03] dark:hover:bg-white/10"
                   href={
                     href(n) + (n.comment_id ? "#comment-" + n.comment_id : "")
                   }
                   onClick={() => {
-                    close();
                     if (!n.seen) void change("notifications/read?nid=" + n.id);
                   }}
                 >
@@ -538,7 +530,8 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
                     {new Date(n.created).toLocaleString("ko-KR")}
                   </small>
                 </Link>
-              ))}
+              </div>
+            ))}
           </>
         )}
         {tab === "수신 설정" &&
@@ -564,199 +557,65 @@ function ActivityContent({ uid, onNavigate }: ActivityProps) {
           ))}
       </>
     );
-  const more = (name: string, count: number) =>
-    count > 3 && (
-      <button
-        type="button"
-        aria-expanded={!!expanded[name]}
-        className="w-full rounded-lg py-2 text-xs font-medium text-gray-500 dark:text-gray-400 transition-colors hover:bg-gray-100 dark:hover:bg-white/10"
-        onClick={() =>
-          setExpanded((prev) => ({ ...prev, [name]: !prev[name] }))
-        }
-      >
-        {expanded[name] ? "접기" : "전체 " + count + "개 보기"}
-      </button>
-    );
-  if (mobile) {
-    const tabs = uid ? ["알림", "최근 읽은 글"] : ["최근 읽은 글"];
-    const current = tab === "수신 설정" ? "알림" : tab;
+  if (page === "settings")
     return (
-      <section
-        aria-label="내 활동"
-        className="mt-4 min-w-0 border-t border-gray-200 pt-4 text-sm text-gray-950 dark:border-white/10 dark:text-gray-100"
-      >
-        {uid ? (
-          <div
-            role="tablist"
-            aria-label="활동 목록"
-            className="flex rounded-xl bg-gray-100 p-1 dark:bg-white/[0.07]"
-          >
-            {tabs.map((name, index) => {
-              const Icon = index === 0 ? Bell : History;
-              const selected = current === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={panelId}
-                  id={panelId + index}
-                  tabIndex={selected ? 0 : -1}
-                  onKeyDown={(e) => {
-                    if (
-                      !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
-                        e.key,
-                      )
-                    )
-                      return;
-                    e.preventDefault();
-                    const next =
-                      e.key === "Home" ? 0 : e.key === "End" ? 1 : 1 - index;
-                    document.getElementById(panelId + next)?.click();
-                    document.getElementById(panelId + next)?.focus();
-                  }}
-                  onClick={() => {
-                    setTab(name);
-                    setConfirmClear(false);
-                  }}
-                  className={
-                    "flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-semibold leading-5 transition-colors duration-200 " +
-                    (selected
-                      ? "bg-white text-gray-950 shadow-sm dark:bg-zinc-800 dark:text-white"
-                      : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white")
-                  }
-                >
-                  <Icon size={15} />
-                  {name}
-                  {index === 0 && unread > 0 && (
-                    <span className="rounded-full bg-gray-900 px-1.5 text-[11px] leading-4 text-white dark:bg-white dark:text-gray-950">
-                      {unread}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 px-2 text-sm font-semibold">
-            <History size={16} />
-            최근 읽은 글
-          </div>
-        )}
-        <div
-          id={panelId}
-          role={uid ? "tabpanel" : undefined}
-          aria-labelledby={uid ? panelId + tabs.indexOf(current) : undefined}
-          key={tab}
-          className="mt-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
-        >
-          {status}
-          {current === "알림" && data && (
-            <div className="flex items-center justify-between px-2 text-xs text-gray-500 dark:text-gray-400">
+      <>
+        {status}
+        {uid && content("수신 설정")}
+      </>
+    );
+  return (
+    <>
+      {!history && !uid ? (
+        <p>로그인하면 알림을 확인할 수 있어요.</p>
+      ) : (
+        <>
+          {history && (
+            <label className="mb-4 flex items-center gap-3 rounded-xl border border-black/10 px-4 focus-within:ring-2 focus-within:ring-blue-500 dark:border-white/15">
+              <Search size={17} />
+              <input
+                type="search"
+                aria-label="읽은 글 검색"
+                placeholder="읽은 글 검색"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full bg-transparent py-3 text-sm outline-none"
+              />
+            </label>
+          )}
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+            {(history
+              ? ["전체", "읽는 중", "다 읽은 글"]
+              : ["전체", "읽지 않음"]
+            ).map((name) => (
               <button
-                className="flex items-center gap-1 py-2 font-medium"
-                onClick={() =>
-                  setTab(tab === "수신 설정" ? "알림" : "수신 설정")
-                }
+                key={name}
+                aria-pressed={filter === name}
+                onClick={() => setFilter(name)}
+                className="rounded-full bg-black/5 px-3.5 py-2 font-medium aria-pressed:bg-gray-900 aria-pressed:text-white dark:bg-white/10 dark:aria-pressed:bg-white dark:aria-pressed:text-gray-900"
               >
-                {tab === "수신 설정" ? (
-                  <ArrowLeft size={14} />
-                ) : (
-                  <Settings2 size={14} />
-                )}
-                {tab === "수신 설정" ? "알림 목록" : "수신 설정"}
+                {name}
               </button>
-              {tab === "알림" && unread > 0 && (
-                <button
-                  disabled={busy}
-                  onClick={() => change("notifications/read")}
-                >
-                  모두 읽음
-                </button>
-              )}
+            ))}
+            {!history && data && (
+              <button
+                className="ml-auto flex items-center gap-1 py-2"
+                aria-expanded={settings}
+                onClick={() => setSettings(!settings)}
+              >
+                <Settings2 size={16} /> 수신 설정
+              </button>
+            )}
+          </div>
+          {status}
+          {settings && (
+            <div className="mb-5 rounded-xl bg-black/5 p-2 text-sm dark:bg-white/5">
+              {content("수신 설정")}
             </div>
           )}
           {content(tab)}
-          {tab === "알림" && more("notices", data?.notices.length ?? 0)}
-          {tab === "최근 읽은 글" && more("history", items.length)}
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <div ref={wrapper} className="relative z-20 flex items-center gap-1">
-      {["최근 읽은 글", ...(uid ? ["알림"] : [])].map((name) => {
-        const history = name === "최근 읽은 글";
-        const active = open && history === (tab === "최근 읽은 글");
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-label={name}
-            title={name}
-            aria-expanded={active}
-            aria-controls={panelId}
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[rgba(3,18,40,0.7)] transition-colors duration-300 hover:bg-white/40 hover:backdrop-blur-md dark:text-gray-200 dark:hover:bg-white/10 aria-expanded:bg-white/50 dark:aria-expanded:bg-white/10"
-            onClick={(event) => {
-              if (active) {
-                close();
-                return;
-              }
-              trigger.current = event.currentTarget;
-              setConfirmClear(false);
-              if (!uid) setVisits(localVisits());
-              setTab(name);
-              if (uid) void loadActivity(uid);
-              setOpen(true);
-            }}
-          >
-            {history ? <History size={20} /> : <Bell size={20} />}
-            {!history && unread > 0 && (
-              <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-gray-900 px-1 text-center text-[10px] font-semibold leading-4 text-white motion-safe:animate-in motion-safe:zoom-in-95 dark:bg-white dark:text-zinc-950">
-                {unread}
-              </span>
-            )}
-          </button>
-        );
-      })}
-      <section
-        id={panelId}
-        ref={panel}
-        aria-label={tab}
-        aria-hidden={!open}
-        data-open={open}
-        className={
-          styles.panel +
-          " absolute right-0 top-full mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border text-left text-sm border-gray-200 bg-white text-gray-950 shadow-xl shadow-black/10 dark:border-white/10 dark:bg-zinc-950 dark:text-gray-50 dark:shadow-black/40"
-        }
-      >
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-neutral-200 px-4 dark:border-white/10">
-          <span className="text-sm font-semibold">{tab}</span>
-          {tab !== "최근 읽은 글" && (
-            <button
-              type="button"
-              aria-label={tab === "알림" ? "수신 설정" : "알림으로 돌아가기"}
-              className="rounded-md p-1.5 transition-colors hover:bg-neutral-100 dark:hover:bg-white/10"
-              onClick={() => setTab(tab === "알림" ? "수신 설정" : "알림")}
-            >
-              {tab === "알림" ? (
-                <Settings2 size={16} />
-              ) : (
-                <ArrowLeft size={16} />
-              )}
-            </button>
-          )}
-        </div>
-        <div
-          key={tab}
-          className="min-h-0 overflow-y-auto overscroll-contain p-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 content-scrollbar"
-        >
-          {status}
-          {content(tab)}
-        </div>
-      </section>
-    </div>
+        </>
+      )}
+    </>
   );
 }

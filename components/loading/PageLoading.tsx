@@ -288,7 +288,7 @@ export default function PageLoading() {
   if (pathname === "/") return <HomeSkeleton />;
   if (pathname === "/profile") return <ProfileSkeleton />;
   if (/^\/articles\/[^/]+\/[^/]+$/.test(pathname)) return <PostDetailSkeleton />;
-  if (pathname === "/bookmarks") return <PostListSkeleton titleWidth="w-52" />;
+  if (pathname === "/mypage") return <PostListSkeleton titleWidth="w-52" />;
   if (pathname === "/articles" || pathname.startsWith("/articles/")) return <PostListSkeleton />;
 
   return <HomeSkeleton />;

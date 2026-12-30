@@ -25,8 +25,8 @@ import {
 import { PostStateWithoutContents } from "@components/types/post";
 
 const FEATURED_LIMIT = 5;
-const POPULAR_LIMIT = 4;
-const RECENT_COMMENTS_LIMIT = 5;
+const POPULAR_LIMIT = 10;
+const RECENT_COMMENTS_LIMIT = 10;
 
 /** 렌더마다 새 배열을 만들지 않도록 안정적인 빈 배열 참조 */
 const EMPTY_POSTS: PostStateWithoutContents[] = [];

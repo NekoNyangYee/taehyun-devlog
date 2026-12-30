@@ -18,7 +18,11 @@ export function PopularSidebar({ posts, categories }: PopularSidebarProps) {
       <h2 className="mb-5 text-lg font-bold text-gray-700 dark:text-gray-200">
         인기 아티클
       </h2>
-      <ol className="m-0 flex list-none flex-col gap-3 p-0">
+      <ol
+        aria-label="인기 아티클 목록"
+        tabIndex={0}
+        className="content-scrollbar m-0 flex max-h-[clamp(10rem,calc(50dvh-9.75rem),20rem)] list-none flex-col gap-3 overflow-y-auto p-0 pr-2 [&>li]:shrink-0"
+      >
         {posts.map((post, i) => {
           const category = categories.find(
             (cat) => cat.id === post.category_id,

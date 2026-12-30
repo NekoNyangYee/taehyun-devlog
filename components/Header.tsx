@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import LogoIcon from "./icons/LogoIcon";
 import MobileNavBar from "./MobileNav";
 import ScrollProgressBar from "./ScrollProgressBar";
-import { Activity } from "./Activity";
+import PageLinks from "./PageLinks";
 import SearchBar from "./SearchBar";
 import LoginModal from "./LoginModal";
 import ThemeToggle from "./ThemeToggle";
@@ -17,16 +17,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuIcon, XIcon } from "lucide-react";
 import { useAnimatedMount } from "@components/lib/hooks/useAnimatedMount";
 import { useAppAlertDialog } from "./AppAlertDialogProvider";
-
-type NavItem = {
-  href: string;
-  label: string;
-};
-
-const NAV_ITEMS: NavItem[] = [
-  { href: "/articles", label: "Articles" },
-  { href: "/profile", label: "About" },
-];
 
 export default function Header() {
   const currentPath: string = usePathname();
@@ -119,21 +109,10 @@ export default function Header() {
           <div className="flex items-center gap-1 shrink-0">
             {/* Desktop nav */}
             <nav className="hidden lg:flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center rounded-lg px-3 py-2 text-[15px] font-semibold leading-[1.5] text-[rgba(3,18,40,0.7)] transition-colors duration-200 hover:bg-white/40 hover:text-gray-950 hover:backdrop-blur-md dark:text-gray-200 dark:hover:bg-white/10 dark:hover:text-white dark:hover:backdrop-blur-md"
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <PageLinks />
             </nav>
             <ThemeToggle />
             <SearchBar />
-            <Activity key={session?.user.id ?? "guest"} uid={session?.user.id} />
 
             {/* Session button (icon only) — 세션 hydration 완료 전까지는 자리만 차지하여 깜빡임 방지 */}
             <div className="hidden lg:block min-w-9 h-9">

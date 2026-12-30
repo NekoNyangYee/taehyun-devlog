@@ -20,14 +20,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@components/components/ui/alert-dialog";
-import {
-  CircleCheckIcon,
-  CircleHelpIcon,
-  CircleXIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
-
 type DialogType = "info" | "success" | "warning" | "error" | "confirm";
 
 type DialogOptions = {
@@ -51,31 +43,6 @@ type AlertDialogContextValue = {
 };
 
 const AlertDialogContext = createContext<AlertDialogContextValue | null>(null);
-
-const DIALOG_VISUALS = {
-  info: {
-    icon: InfoIcon,
-    className: "bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300",
-  },
-  success: {
-    icon: CircleCheckIcon,
-    className:
-      "bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300",
-  },
-  warning: {
-    icon: TriangleAlertIcon,
-    className:
-      "bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300",
-  },
-  error: {
-    icon: CircleXIcon,
-    className: "bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-300",
-  },
-  confirm: {
-    icon: CircleHelpIcon,
-    className: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200",
-  },
-} satisfies Record<DialogType, { icon: typeof InfoIcon; className: string }>;
 
 const normalizeOptions = (
   options: string | DialogOptions,
@@ -163,9 +130,6 @@ export function AppAlertDialogProvider({ children }: { children: ReactNode }) {
     () => ({ showAlert, showConfirm }),
     [showAlert, showConfirm],
   );
-  const visual = DIALOG_VISUALS[dialog?.type || "info"];
-  const DialogIcon = visual.icon;
-
   return (
     <AlertDialogContext.Provider value={value}>
       {children}
@@ -185,21 +149,13 @@ export function AppAlertDialogProvider({ children }: { children: ReactNode }) {
             }
           }}
         >
-          <AlertDialogHeader className="flex-row items-start gap-4">
-            <span
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${visual.className}`}
-              aria-hidden="true"
-            >
-              <DialogIcon size={22} />
-            </span>
-            <div className="min-w-0 flex-1 pt-0.5">
-              <AlertDialogTitle>
-                {dialog?.title || (dialog?.kind === "confirm" ? "확인" : "알림")}
-              </AlertDialogTitle>
-              <AlertDialogDescription className="mt-1.5">
-                {dialog?.description}
-              </AlertDialogDescription>
-            </div>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {dialog?.title || (dialog?.kind === "confirm" ? "확인" : "알림")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="whitespace-pre-wrap break-words">
+              {dialog?.description}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             {dialog?.kind === "confirm" && (
@@ -211,7 +167,7 @@ export function AppAlertDialogProvider({ children }: { children: ReactNode }) {
               onClick={() => beginClose(true)}
               className={
                 dialog?.variant === "destructive"
-                  ? "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
+                  ? "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
                   : undefined
               }
             >
@@ -228,7 +184,9 @@ export function useAppAlertDialog() {
   const context = useContext(AlertDialogContext);
 
   if (!context) {
-    throw new Error("useAppAlertDialog must be used within AppAlertDialogProvider");
+    throw new Error(
+      "useAppAlertDialog must be used within AppAlertDialogProvider",
+    );
   }
 
   return context;
